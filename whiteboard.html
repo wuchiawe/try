@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>黑熊數學白板工具 — 網頁題目擷取與手寫解說</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fabric.js v5.3.1 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 防止觸控或觸控筆繪圖時觸發頁面捲動 */
+    .canvas-container {
+      touch-action: none !important;
+    }
+    canvas {
+      touch-action: none !important;
+    }
+
+    /* 背景樣式：空白、方格紙、橫線紙 */
+    .bg-paper-white {
+      background-color: #ffffff;
+    }
+    .bg-paper-grid {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .bg-paper-lined {
+      background-color: #fffdf7;
+      background-image:
+        linear-gradient(to bottom, transparent 35px, rgba(148, 163, 184, 0.3) 36px);
+      background-size: 100% 36px;
+    }
+
+    /* 隱藏捲軸但保留橫向滑動能力（小螢幕工具列用） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 橡皮擦游標提示 */
+    .cursor-eraser {
+      cursor: crosshair !important;
+    }
+
+    /* 拖放檔案覆蓋層動畫 */
+    .drop-active {
+      outline: 4px dashed #3b82f6;
+      outline-offset: -12px;
+      background-color: rgba(239, 246, 255, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 overflow-hidden h-screen w-screen relative">
+
+  <!-- ==================== 畫布主區域 ==================== -->
+  <div id="board-wrapper" class="relative w-full h-full bg-paper-white transition-colors duration-200 overflow-hidden">
+    <canvas id="whiteboard"></canvas>
+
+    <!-- 空白狀態溫馨提示（有物件時自動隱藏） -->
+    <div id="empty-hint" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-6 text-center transition-opacity duration-300">
+      <div class="bg-white/90 backdrop-blur-sm border border-slate-200/90 shadow-sm rounded-3xl px-8 py-7 max-w-md">
+        <div class="w-20 h-20 mx-auto mb-3.5 rounded-2xl bg-slate-100 border border-slate-300/80 flex items-center justify-center shadow-sm overflow-hidden">
+          <!-- 男版數學教師風格台灣黑熊插圖（大尺寸） -->
+          <svg viewBox="0 0 80 80" class="w-20 h-20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="男版黑熊數學老師">
+            <!-- 沉穩背景與細微數學符號裝飾 -->
+            <rect width="80" height="80" fill="#f1f5f9"/>
+            <text x="8" y="18" fill="#94a3b8" font-family="serif" font-size="11" font-weight="700" opacity="0.75">π</text>
+            <text x="64" y="19" fill="#94a3b8" font-family="sans-serif" font-size="10" font-weight="700" opacity="0.7">+</text>
+            <text x="66" y="34" fill="#94a3b8" font-family="sans-serif" font-size="11" font-weight="700" opacity="0.6">−</text>
+            <!-- 俐落熊耳（深炭黑＋暖灰內耳，無粉色） -->
+            <circle cx="21" cy="20" r="8.5" fill="#1e293b"/>
+            <circle cx="21" cy="20" r="4.3" fill="#475569"/>
+            <circle cx="59" cy="20" r="8.5" fill="#1e293b"/>
+            <circle cx="59" cy="20" r="4.3" fill="#475569"/>
+            <!-- 西裝外套肩膀 -->
+            <path d="M10 80C11 63 22 55 40 55C58 55 69 63 70 80H10Z" fill="#1e3a5f"/>
+            <!-- 西裝翻領 -->
+            <path d="M27 56L34 73L40 68L46 73L53 56" fill="#152c4a"/>
+            <!-- 米白襯衫領口 -->
+            <path d="M31 55L40 72L49 55H31Z" fill="#f8fafc"/>
+            <!-- 台灣黑熊胸前白色 V 字領（自然融入襯衫與領口） -->
+            <path d="M25 60L40 73.5L55 60" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+            <!-- 酒紅色專業領帶 -->
+            <path d="M37.5 57H42.5L41.5 61.5H38.5L37.5 57Z" fill="#991b1b"/>
+            <path d="M38.5 61.5H41.5L43 75L40 79L37 75L38.5 61.5Z" fill="#b91c1c"/>
+            <!-- 俐落方圓臉型 -->
+            <path d="M18 35C18 22 27.5 16 40 16C52.5 16 62 22 62 35C62 47.5 53 56 40 56C27 56 18 47.5 18 35Z" fill="#1e293b"/>
+            <!-- 頭頂俐落毛流 -->
+            <path d="M35 16.5L39 12.5L41.5 16L45 13.5L46 17" fill="#1e293b"/>
+            <!-- 略帶精神的男老師眉毛 -->
+            <path d="M24.5 27.5L33 26.2" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M55.5 27.5L47 26.2" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- 暖灰口鼻區 -->
+            <ellipse cx="40" cy="44.5" rx="10.5" ry="7.8" fill="#cbd5e1"/>
+            <!-- 鼻子 -->
+            <path d="M35.5 40.5C35.5 39 37.5 38.2 40 38.2C42.5 38.2 44.5 39 44.5 40.5C44.5 42 42 43.8 40 43.8C38 43.8 35.5 42 35.5 40.5Z" fill="#0f172a"/>
+            <!-- 自信友善的微笑 -->
+            <path d="M40 43.8V46.2" stroke="#0f172a" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M34.8 46.8C36.6 49.2 43.4 49.2 45.2 46.8" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+            <!-- 眼睛 -->
+            <circle cx="29.5" cy="34.5" r="2.6" fill="#0f172a"/>
+            <circle cx="30.3" cy="33.7" r="0.9" fill="#ffffff"/>
+            <circle cx="50.5" cy="34.5" r="2.6" fill="#0f172a"/>
+            <circle cx="51.3" cy="33.7" r="0.9" fill="#ffffff"/>
+            <!-- 知性黑框眼鏡＋鏡片反光 -->
+            <rect x="22" y="29.5" width="15" height="10.5" rx="3.2" fill="#e2e8f0" fill-opacity="0.16" stroke="#0f172a" stroke-width="2.2"/>
+            <rect x="43" y="29.5" width="15" height="10.5" rx="3.2" fill="#e2e8f0" fill-opacity="0.16" stroke="#0f172a" stroke-width="2.2"/>
+            <path d="M37 34.5H43" stroke="#0f172a" stroke-width="2.2"/>
+            <path d="M18.5 33.5L22 34" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M61.5 33.5L58 34" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+            <!-- 鏡片反光線 -->
+            <path d="M24.8 32L27.5 37.5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+            <path d="M45.8 32L48.5 37.5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+            <!-- 手持教鞭細節（右下角） -->
+            <path d="M62 76L73 51" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="73" cy="51" r="1.8" fill="#f59e0b"/>
+          </svg>
+        </div>
+        <h2 class="text-lg font-bold text-slate-800 mb-2">
+          歡迎使用「黑熊數學白板工具」
+        </h2>
+        <p class="text-sm text-slate-500 leading-relaxed mb-4">
+          點擊上方 <span class="font-semibold text-blue-600">「擷取網頁題目」</span> 直接框選電子書題目，或直接按
+          <kbd class="px-1.5 py-0.5 text-xs font-semibold bg-slate-100 border border-slate-300 rounded-md text-slate-700">Ctrl+V</kbd>
+          貼上截圖、拖曳圖片進來！
+        </p>
+        <div class="flex flex-wrap justify-center gap-2 text-xs text-slate-400">
+          <span class="bg-slate-100/80 px-2.5 py-1 rounded-full">V 選取縮放</span>
+          <span class="bg-slate-100/80 px-2.5 py-1 rounded-full">P 畫筆</span>
+          <span class="bg-slate-100/80 px-2.5 py-1 rounded-full">H 螢光筆</span>
+          <span class="bg-slate-100/80 px-2.5 py-1 rounded-full">E 橡皮擦</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 拖放圖片提示遮罩 -->
+    <div id="drop-overlay" class="hidden pointer-events-none absolute inset-0 z-30 bg-blue-500/10 backdrop-blur-[2px] flex items-center justify-center">
+      <div class="bg-white shadow-xl border-2 border-dashed border-blue-500 rounded-3xl px-10 py-8 text-center">
+        <i data-lucide="image-plus" class="w-12 h-12 text-blue-500 mx-auto mb-3"></i>
+        <p class="text-lg font-bold text-slate-800">放開滑鼠即可將題目圖片貼到白板</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 頂部懸浮主工具列 ==================== -->
+  <header class="fixed top-3 left-1/2 -translate-x-1/2 z-40 w-[96vw] max-w-6xl pointer-events-none flex flex-col items-center gap-2">
+    <div class="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg shadow-slate-900/5 rounded-2xl px-2.5 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+
+      <!-- 品牌與題目擷取區 -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-2 pl-1 pr-2.5 border-r border-slate-200">
+          <!-- 男版數學教師風格台灣黑熊頭像（頂部工具列精簡高辨識度版本） -->
+          <div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-300/80 flex items-center justify-center shadow-2xs shrink-0 overflow-hidden">
+            <svg viewBox="0 0 64 64" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="男版黑熊數學老師圖示">
+              <rect width="64" height="64" fill="#f1f5f9"/>
+              <!-- 俐落熊耳 -->
+              <circle cx="16" cy="15" r="7" fill="#1e293b"/>
+              <circle cx="16" cy="15" r="3.5" fill="#475569"/>
+              <circle cx="48" cy="15" r="7" fill="#1e293b"/>
+              <circle cx="48" cy="15" r="3.5" fill="#475569"/>
+              <!-- 西裝外套、白襯衫、台灣黑熊 V 字領與酒紅領帶 -->
+              <path d="M8 64C9 51 18 45 32 45C46 45 55 51 56 64H8Z" fill="#1e3a5f"/>
+              <path d="M24 45L32 59L40 45H24Z" fill="#f8fafc"/>
+              <path d="M19 49L32 60L45 49" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+              <path d="M30 47H34L35 59L32 63L29 59L30 47Z" fill="#b91c1c"/>
+              <!-- 俐落臉型 -->
+              <path d="M14 29C14 18 22 13 32 13C42 13 50 18 50 29C50 39 42.5 46 32 46C21.5 46 14 39 14 29Z" fill="#1e293b"/>
+              <!-- 眉毛 -->
+              <path d="M19.5 22.5L26.5 21.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+              <path d="M44.5 22.5L37.5 21.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+              <!-- 暖灰口鼻與微笑 -->
+              <ellipse cx="32" cy="36.5" rx="8.5" ry="6.2" fill="#cbd5e1"/>
+              <ellipse cx="32" cy="33.5" rx="3.4" ry="2.2" fill="#0f172a"/>
+              <path d="M28 38.5C29.5 40.5 34.5 40.5 36 38.5" stroke="#0f172a" stroke-width="1.7" stroke-linecap="round"/>
+              <!-- 眼睛 -->
+              <circle cx="23.5" cy="28" r="2.2" fill="#0f172a"/>
+              <circle cx="40.5" cy="28" r="2.2" fill="#0f172a"/>
+              <!-- 知性方框眼鏡與鏡片反光 -->
+              <rect x="17" y="24" width="12.5" height="8.5" rx="2.5" fill="#e2e8f0" fill-opacity="0.18" stroke="#0f172a" stroke-width="2"/>
+              <rect x="34.5" y="24" width="12.5" height="8.5" rx="2.5" fill="#e2e8f0" fill-opacity="0.18" stroke="#0f172a" stroke-width="2"/>
+              <path d="M29.5 28H34.5" stroke="#0f172a" stroke-width="2"/>
+              <path d="M19.5 26L21.8 30.5" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
+              <path d="M37 26L39.3 30.5" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
+            </svg>
+          </div>
+          <span class="font-bold text-slate-800 text-sm tracking-tight whitespace-nowrap">黑熊數學白板工具</span>
+        </div>
+
+        <button id="btn-capture" title="擷取其他瀏覽器分頁或視窗的題目"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition-all cursor-pointer">
+          <i data-lucide="crop" class="w-4 h-4"></i>
+          <span>擷取網頁題目</span>
+        </button>
+
+        <button id="btn-upload" title="從電腦或平板上傳題目圖片"
+          class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-medium text-sm transition-colors cursor-pointer">
+          <i data-lucide="image-plus" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">上傳圖片</span>
+        </button>
+        <input id="file-input" type="file" accept="image/*" class="hidden" />
+      </div>
+
+      <div class="h-6 w-px bg-slate-200 shrink-0"></div>
+
+      <!-- 繪圖與選取工具區 -->
+      <div class="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl shrink-0">
+        <button id="tool-select" data-tool="select" title="選取、拖曳與縮放圖片 (快捷鍵 V)"
+          class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
+          <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i>
+          <span class="hidden md:inline">選取</span>
+        </button>
+
+        <button id="tool-pen" data-tool="pen" title="畫筆工具 (快捷鍵 P)"
+          class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
+          <i data-lucide="pencil" class="w-4 h-4"></i>
+          <span class="hidden md:inline">畫筆</span>
+        </button>
+
+        <button id="tool-highlighter" data-tool="highlighter" title="螢光筆標記重點 (快捷鍵 H)"
+          class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
+          <i data-lucide="highlighter" class="w-4 h-4"></i>
+          <span class="hidden md:inline">螢光筆</span>
+        </button>
+
+        <button id="tool-eraser" data-tool="eraser" title="筆跡橡皮擦：只擦筆跡，不會刪到題目圖片 (快捷鍵 E)"
+          class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
+          <i data-lucide="eraser" class="w-4 h-4"></i>
+          <span class="hidden md:inline">橡皮擦</span>
+        </button>
+      </div>
+
+      <div class="h-6 w-px bg-slate-200 shrink-0"></div>
+
+      <!-- 復原、清除與匯出區 -->
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btn-undo" title="復原 (Ctrl+Z)" disabled
+          class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-redo" title="重做 (Ctrl+Y)" disabled
+          class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer">
+          <i data-lucide="redo-2" class="w-4 h-4"></i>
+        </button>
+
+        <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+
+        <button id="btn-clear-ink" title="只清除手寫筆跡，保留題目圖片"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-amber-700 bg-amber-50 hover:bg-amber-100 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span class="hidden xl:inline">只清筆跡</span>
+        </button>
+
+        <button id="btn-clear-all" title="清空整個白板（含圖片與筆跡）"
+          class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+
+        <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+
+        <button id="btn-bg-toggle" title="切換背景紙張（空白 / 方格紙 / 橫線紙）"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
+          <i data-lucide="grid-3x3" class="w-4 h-4"></i>
+          <span id="bg-label" class="hidden sm:inline">空白</span>
+        </button>
+
+        <button id="btn-export" title="將白板解題過程存成 PNG 圖片"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-sm transition-colors cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">存成圖片</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 筆刷次工具列（畫筆 / 螢光筆時顯示） ==================== -->
+    <div id="brush-subbar" class="hidden pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl px-3.5 py-2 flex items-center gap-3 flex-wrap justify-center">
+      <!-- 顏色選擇 -->
+      <div id="color-swatches" class="flex items-center gap-1.5"></div>
+      <div class="h-5 w-px bg-slate-200"></div>
+      <!-- 粗細選擇 -->
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs text-slate-500 font-medium mr-0.5">粗細</span>
+        <button data-size="small" class="size-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">細</button>
+        <button data-size="medium" class="size-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">中</button>
+        <button data-size="large" class="size-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">粗</button>
+      </div>
+    </div>
+
+    <!-- ==================== 選取物件快捷列（選取圖片或筆跡時顯示） ==================== -->
+    <div id="selection-subbar" class="hidden pointer-events-auto bg-slate-900/90 backdrop-blur-md text-white shadow-lg rounded-2xl px-3 py-1.5 flex items-center gap-2 text-xs sm:text-sm">
+      <span class="text-slate-300 text-xs px-1 hidden sm:inline">已選取物件</span>
+      <button id="btn-lock-obj" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl hover:bg-white/15 transition-colors cursor-pointer">
+        <i id="lock-icon" data-lucide="lock" class="w-3.5 h-3.5"></i>
+        <span id="lock-text">鎖定位置</span>
+      </button>
+      <button id="btn-reset-size" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl hover:bg-white/15 transition-colors cursor-pointer">
+        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+        <span>重設大小</span>
+      </button>
+      <div class="h-4 w-px bg-white/20"></div>
+      <button id="btn-delete-obj" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-rose-300 hover:bg-rose-500/25 transition-colors cursor-pointer">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        <span>刪除</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 網頁題目裁切視窗 (Cropping Modal) ==================== -->
+  <div id="crop-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex flex-col">
+    <!-- 頂部操作列 -->
+    <div class="flex items-center justify-between px-4 sm:px-6 py-3 bg-slate-900/90 border-b border-slate-800 text-white shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+          <i data-lucide="crop" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-sm sm:text-base">框選要擷取的題目範圍</h3>
+          <p class="text-xs text-slate-400">按住滑鼠左鍵（或手指）拖曳框選題目區域</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-crop-cancel" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors cursor-pointer">
+          取消
+        </button>
+        <button id="btn-crop-confirm" disabled
+          class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:hover:bg-blue-600 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          <span>貼到白板</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 裁切互動畫布區 -->
+    <div id="crop-stage" class="relative flex-1 w-full h-full flex items-center justify-center p-4 overflow-hidden select-none">
+      <div id="crop-container" class="relative inline-block shadow-2xl rounded-lg overflow-hidden cursor-crosshair">
+        <canvas id="crop-canvas" class="block max-w-full max-h-[82vh]"></canvas>
+        <!-- 選取框尺寸提示標籤 -->
+        <div id="crop-dim-badge" class="hidden pointer-events-none absolute px-2 py-0.5 rounded-md bg-blue-600 text-white text-xs font-mono shadow-md">
+          0 × 0
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 擷取失敗 / 快捷鍵引導彈窗 ==================== -->
+  <div id="guide-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+            <i data-lucide="info" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-bold text-slate-800 text-lg">改用系統截圖也很快！</h3>
+        </div>
+        <button id="btn-guide-close" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p id="guide-reason" class="text-sm text-slate-600 mb-4 leading-relaxed">
+        目前瀏覽器環境未授權螢幕擷取，或您取消了選擇。您可以直接用系統截圖快捷鍵擷取教科書題目，再貼上到白板：
+      </p>
+      <div class="space-y-2.5 bg-slate-50 rounded-2xl p-4 border border-slate-200/80 mb-5 text-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-slate-700">Windows 截圖</span>
+          <kbd class="px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-700 shadow-2xs">Win + Shift + S</kbd>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-slate-700">Mac 截圖到剪貼簿</span>
+          <kbd class="px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-700 shadow-2xs">Cmd + Ctrl + Shift + 4</kbd>
+        </div>
+        <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+          <span class="font-semibold text-blue-700">回到白板貼上題目</span>
+          <kbd class="px-2 py-1 bg-blue-50 border border-blue-200 rounded-lg text-xs font-mono text-blue-700 font-semibold">Ctrl + V / Cmd + V</kbd>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btn-guide-upload" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition-colors cursor-pointer">
+          改用上傳圖片
+        </button>
+        <button id="btn-guide-ok" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer">
+          我知道了
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 全部清空確認彈窗 ==================== -->
+  <div id="confirm-clear-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-bold text-slate-800 text-lg mb-1.5">確定要清空整個白板嗎？</h3>
+      <p class="text-sm text-slate-500 mb-5">這會移除白板上所有的題目圖片與手寫筆跡。（若只想重寫，可按「只清筆跡」）</p>
+      <div class="flex items-center justify-center gap-2.5">
+        <button id="btn-confirm-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition-colors cursor-pointer">
+          取消
+        </button>
+        <button id="btn-confirm-yes" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-colors cursor-pointer">
+          確定清空
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 輕量通知 Toast ==================== -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 translate-y-3 transition-all duration-300">
+    <div class="bg-slate-900/90 backdrop-blur-md text-white text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2">
+      <span id="toast-msg"></span>
+    </div>
+  </div>
+
+  <!-- ==================== 應用程式核心邏輯 ==================== -->
+  <script>
+    // 初始化 Lucide 圖示
+    lucide.createIcons();
+
+    // =========================================================================
+    // 1. 狀態與常數設定
+    // =========================================================================
+    const PEN_COLORS = [
+      { name: '黑色', hex: '#1e293b' },
+      { name: '紅色', hex: '#ef4444' },
+      { name: '藍色', hex: '#2563eb' },
+      { name: '綠色', hex: '#16a34a' },
+      { name: '橘色', hex: '#f97316' },
+      { name: '紫色', hex: '#9333ea' }
+    ];
+
+    const HIGHLIGHTER_COLORS = [
+      { name: '螢光黃', hex: '#facc15', rgba: 'rgba(250, 204, 21, 0.36)' },
+      { name: '螢光粉', hex: '#f472b6', rgba: 'rgba(244, 114, 182, 0.36)' },
+      { name: '螢光藍', hex: '#38bdf8', rgba: 'rgba(56, 189, 248, 0.36)' },
+      { name: '螢光綠', hex: '#4ade80', rgba: 'rgba(74, 222, 128, 0.36)' }
+    ];
+
+    const PEN_SIZES = { small: 3, medium: 6, large: 11 };
+    const HIGHLIGHTER_SIZES = { small: 16, medium: 24, large: 36 };
+
+    const BG_MODES = [
+      { id: 'white', label: '空白', className: 'bg-paper-white' },
+      { id: 'grid', label: '方格紙', className: 'bg-paper-grid' },
+      { id: 'lined', label: '橫線紙', className: 'bg-paper-lined' }
+    ];
+
+    const CUSTOM_PROPS = [
+      'isQuestionImage',
+      'isLocked',
+      'originalScale',
+      'lockMovementX',
+      'lockMovementY',
+      'lockScalingX',
+      'lockScalingY',
+      'lockRotation',
+      'hasControls'
+    ];
+
+    const state = {
+      tool: 'pen', // 'select' | 'pen' | 'highlighter' | 'eraser'
+      penColor: PEN_COLORS[1].hex, // 預設紅色方便批改與講解
+      penSizeKey: 'medium',
+      highlighterColorIdx: 0,
+      highlighterSizeKey: 'medium',
+      bgIndex: 0,
+      isErasing: false,
+      erasedDuringDrag: false,
+      history: [],
+      historyIndex: -1,
+      isRestoringHistory: false
+    };
+
+    // =========================================================================
+    // 2. 初始化 Fabric.js 畫布
+    // =========================================================================
+    const boardWrapper = document.getElementById('board-wrapper');
+    const canvas = new fabric.Canvas('whiteboard', {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      isDrawingMode: true,
+      backgroundColor: 'transparent',
+      selection: true,
+      preserveObjectStacking: true // 保持圖層順序，選取題目圖片時不會蓋過筆跡
+    });
+
+    // 全域物件控制點樣式（大圓點方便滑鼠與手指縮放）
+    fabric.Object.prototype.set({
+      cornerColor: '#2563eb',
+      cornerStrokeColor: '#ffffff',
+      cornerStyle: 'circle',
+      cornerSize: 14,
+      transparentCorners: false,
+      borderColor: '#3b82f6',
+      borderScaleFactor: 2,
+      padding: 6
+    });
+
+    // 視窗縮放時同步調整畫布大小
+    function handleResize() {
+      canvas.setWidth(window.innerWidth);
+      canvas.setHeight(window.innerHeight);
+      canvas.renderAll();
+    }
+    window.addEventListener('resize', handleResize);
+
+    // =========================================================================
+    // 3. Toast 提示與空白狀態更新
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, duration = 2600) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, duration);
+    }
+
+    function updateEmptyHint() {
+      const hint = document.getElementById('empty-hint');
+      if (canvas.getObjects().length > 0) {
+        hint.classList.add('opacity-0');
+      } else {
+        hint.classList.remove('opacity-0');
+      }
+    }
+
+    // 確保所有題目圖片永遠在底層，筆跡永遠在圖片上方
+    function enforceLayerOrder() {
+      const images = canvas.getObjects().filter(obj => obj.type === 'image' || obj.isQuestionImage);
+      images.forEach(img => img.sendToBack());
+      canvas.requestRenderAll();
+    }
+
+    // =========================================================================
+    // 4. 歷史紀錄（Undo / Redo，最多 30 步）
+    // =========================================================================
+    const MAX_HISTORY = 30;
+    const btnUndo = document.getElementById('btn-undo');
+    const btnRedo = document.getElementById('btn-redo');
+
+    function updateHistoryButtons() {
+      btnUndo.disabled = state.historyIndex <= 0;
+      btnRedo.disabled = state.historyIndex >= state.history.length - 1;
+    }
+
+    function saveHistory() {
+      if (state.isRestoringHistory) return;
+      const json = JSON.stringify(canvas.toJSON(CUSTOM_PROPS));
+
+      // 若與目前狀態相同則不重複儲存
+      if (state.historyIndex >= 0 && state.history[state.historyIndex] === json) {
+        return;
+      }
+
+      // 截斷重做分支
+      if (state.historyIndex < state.history.length - 1) {
+        state.history = state.history.slice(0, state.historyIndex + 1);
+      }
+
+      state.history.push(json);
+      if (state.history.length > MAX_HISTORY) {
+        state.history.shift();
+      } else {
+        state.historyIndex++;
+      }
+
+      updateHistoryButtons();
+      updateEmptyHint();
+    }
+
+    function restoreHistory(index) {
+      if (index < 0 || index >= state.history.length) return;
+      state.isRestoringHistory = true;
+      state.historyIndex = index;
+
+      canvas.loadFromJSON(state.history[index], () => {
+        enforceLayerOrder();
+        canvas.renderAll();
+        state.isRestoringHistory = false;
+        updateHistoryButtons();
+        updateEmptyHint();
+        updateSelectionSubbar();
+      });
+    }
+
+    btnUndo.addEventListener('click', () => restoreHistory(state.historyIndex - 1));
+    btnRedo.addEventListener('click', () => restoreHistory(state.historyIndex + 1));
+
+    // 監聽畫布變更事件以記錄歷史
+    canvas.on('path:created', (e) => {
+      if (e.path) {
+        e.path.set({ selectable: true, evented: true });
+      }
+      enforceLayerOrder();
+      saveHistory();
+    });
+    canvas.on('object:modified', () => saveHistory());
+
+    // 初始空白快照
+    saveHistory();
+
+    // =========================================================================
+    // 5. 工具切換與筆刷設定
+    // =========================================================================
+    const brushSubbar = document.getElementById('brush-subbar');
+    const colorSwatchesEl = document.getElementById('color-swatches');
+    const selectionSubbar = document.getElementById('selection-subbar');
+
+    function renderBrushSubbar() {
+      colorSwatchesEl.innerHTML = '';
+      const isHighlighter = state.tool === 'highlighter';
+      const palette = isHighlighter ? HIGHLIGHTER_COLORS : PEN_COLORS;
+
+      palette.forEach((c, idx) => {
+        const isActive = isHighlighter
+          ? state.highlighterColorIdx === idx
+          : state.penColor === c.hex;
+
+        const btn = document.createElement('button');
+        btn.title = c.name;
+        btn.className = `w-7 h-7 rounded-full transition-transform cursor-pointer flex items-center justify-center ${
+          isActive ? 'ring-2 ring-offset-2 ring-blue-500 scale-110' : 'hover:scale-110 border border-slate-200'
+        }`;
+        btn.style.backgroundColor = c.hex;
+        btn.addEventListener('click', () => {
+          if (isHighlighter) {
+            state.highlighterColorIdx = idx;
+          } else {
+            state.penColor = c.hex;
+          }
+          applyBrushSettings();
+          renderBrushSubbar();
+        });
+        colorSwatchesEl.appendChild(btn);
+      });
+
+      const activeSizeKey = isHighlighter ? state.highlighterSizeKey : state.penSizeKey;
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        const key = btn.dataset.size;
+        if (key === activeSizeKey) {
+          btn.className = 'size-btn px-2.5 py-1 rounded-lg text-xs font-semibold border border-blue-500 bg-blue-50 text-blue-700 transition-all cursor-pointer';
+        } else {
+          btn.className = 'size-btn px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-all cursor-pointer';
+        }
+      });
+    }
+
+    document.querySelectorAll('.size-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.size;
+        if (state.tool === 'highlighter') {
+          state.highlighterSizeKey = key;
+        } else {
+          state.penSizeKey = key;
+        }
+        applyBrushSettings();
+        renderBrushSubbar();
+      });
+    });
+
+    function applyBrushSettings() {
+      const brush = new fabric.PencilBrush(canvas);
+      brush.decimate = 2; // 平滑筆跡節點
+
+      if (state.tool === 'pen') {
+        brush.color = state.penColor;
+        brush.width = PEN_SIZES[state.penSizeKey];
+      } else if (state.tool === 'highlighter') {
+        brush.color = HIGHLIGHTER_COLORS[state.highlighterColorIdx].rgba;
+        brush.width = HIGHLIGHTER_SIZES[state.highlighterSizeKey];
+      }
+      canvas.freeDrawingBrush = brush;
+    }
+
+    function setTool(toolName) {
+      state.tool = toolName;
+
+      // 更新按鈕高亮樣式
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        if (btn.dataset.tool === toolName) {
+          btn.className = 'tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-semibold bg-white text-blue-600 shadow-sm transition-all cursor-pointer';
+        } else {
+          btn.className = 'tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-all cursor-pointer';
+        }
+      });
+
+      // 重置游標樣式
+      boardWrapper.classList.remove('cursor-eraser');
+
+      if (toolName === 'select') {
+        canvas.isDrawingMode = false;
+        canvas.selection = true;
+        canvas.defaultCursor = 'default';
+        brushSubbar.classList.add('hidden');
+      } else if (toolName === 'pen' || toolName === 'highlighter') {
+        canvas.discardActiveObject();
+        canvas.requestRenderAll();
+        canvas.isDrawingMode = true;
+        canvas.selection = false;
+        applyBrushSettings();
+        renderBrushSubbar();
+        brushSubbar.classList.remove('hidden');
+      } else if (toolName === 'eraser') {
+        canvas.discardActiveObject();
+        canvas.requestRenderAll();
+        canvas.isDrawingMode = false;
+        canvas.selection = false;
+        canvas.defaultCursor = 'crosshair';
+        boardWrapper.classList.add('cursor-eraser');
+        brushSubbar.classList.add('hidden');
+      }
+
+      updateSelectionSubbar();
+    }
+
+    document.querySelectorAll('.tool-btn').forEach(btn => {
+      btn.addEventListener('click', () => setTool(btn.dataset.tool));
+    });
+
+    // =========================================================================
+    // 6. 筆跡橡皮擦（只擦除 path 筆跡，絕不誤刪題目圖片）
+    // =========================================================================
+    function erasePathsAtPointer(pointer) {
+      const paths = canvas.getObjects('path');
+      let removedAny = false;
+      const hitRadius = 14;
+
+      for (let i = paths.length - 1; i >= 0; i--) {
+        const pathObj = paths[i];
+        // 先用擴大後的包圍盒快速過濾
+        const rect = pathObj.getBoundingRect(true, true);
+        if (
+          pointer.x >= rect.left - hitRadius &&
+          pointer.x <= rect.left + rect.width + hitRadius &&
+          pointer.y >= rect.top - hitRadius &&
+          pointer.y <= rect.top + rect.height + hitRadius
+        ) {
+          // 檢查點是否落在筆跡上或附近
+          if (pathObj.containsPoint(pointer) || isNearPath(pathObj, pointer, hitRadius)) {
+            canvas.remove(pathObj);
+            removedAny = true;
+          }
+        }
+      }
+
+      if (removedAny) {
+        state.erasedDuringDrag = true;
+        canvas.requestRenderAll();
+      }
+    }
+
+    function isNearPath(pathObj, pointer, threshold) {
+      if (!pathObj.path) return false;
+      const matrix = pathObj.calcTransformMatrix();
+      const offset = pathObj.pathOffset || { x: 0, y: 0 };
+
+      for (let i = 0; i < pathObj.path.length; i++) {
+        const cmd = pathObj.path[i];
+        // 取得路徑指令中的座標點
+        for (let j = 1; j < cmd.length; j += 2) {
+          const px = cmd[j] - offset.x;
+          const py = cmd[j + 1] - offset.y;
+          const transformed = fabric.util.transformPoint(new fabric.Point(px, py), matrix);
+          const dist = Math.hypot(transformed.x - pointer.x, transformed.y - pointer.y);
+          if (dist <= threshold + (pathObj.strokeWidth || 4) / 2) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    canvas.on('mouse:down', (opt) => {
+      if (state.tool !== 'eraser') return;
+      state.isErasing = true;
+      state.erasedDuringDrag = false;
+      const pointer = canvas.getPointer(opt.e);
+      erasePathsAtPointer(pointer);
+    });
+
+    canvas.on('mouse:move', (opt) => {
+      if (state.tool !== 'eraser' || !state.isErasing) return;
+      const pointer = canvas.getPointer(opt.e);
+      erasePathsAtPointer(pointer);
+    });
+
+    canvas.on('mouse:up', () => {
+      if (state.tool !== 'eraser') return;
+      state.isErasing = false;
+      if (state.erasedDuringDrag) {
+        saveHistory();
+        state.erasedDuringDrag = false;
+      }
+    });
+
+    // =========================================================================
+    // 7. 選取物件快捷列（鎖定位置、重設大小、刪除）
+    // =========================================================================
+    const btnLockObj = document.getElementById('btn-lock-obj');
+    const lockText = document.getElementById('lock-text');
+    const btnResetSize = document.getElementById('btn-reset-size');
+    const btnDeleteObj = document.getElementById('btn-delete-obj');
+
+    function updateSelectionSubbar() {
+      const active = canvas.getActiveObject();
+      if (!active || state.tool !== 'select') {
+        selectionSubbar.classList.add('hidden');
+        return;
+      }
+
+      selectionSubbar.classList.remove('hidden');
+      const isLocked = Boolean(active.isLocked);
+      lockText.textContent = isLocked ? '解除鎖定' : '鎖定位置';
+
+      // 只有單張圖片時顯示「重設大小」
+      if (active.type === 'image') {
+        btnResetSize.classList.remove('hidden');
+      } else {
+        btnResetSize.classList.add('hidden');
+      }
+    }
+
+    canvas.on('selection:created', updateSelectionSubbar);
+    canvas.on('selection:updated', updateSelectionSubbar);
+    canvas.on('selection:cleared', updateSelectionSubbar);
+
+    btnLockObj.addEventListener('click', () => {
+      const active = canvas.getActiveObject();
+      if (!active) return;
+
+      const nextLocked = !active.isLocked;
+      active.set({
+        isLocked: nextLocked,
+        lockMovementX: nextLocked,
+        lockMovementY: nextLocked,
+        lockScalingX: nextLocked,
+        lockScalingY: nextLocked,
+        lockRotation: nextLocked,
+        hasControls: !nextLocked
+      });
+
+      canvas.requestRenderAll();
+      updateSelectionSubbar();
+      saveHistory();
+      showToast(nextLocked ? '已鎖定圖片位置，寫字時不會誤移' : '已解除鎖定，可自由拖曳縮放');
+    });
+
+    btnResetSize.addEventListener('click', () => {
+      const active = canvas.getActiveObject();
+      if (!active || active.type !== 'image') return;
+
+      const scale = active.originalScale || Math.min((canvas.width * 0.6) / active.width, (canvas.height * 0.65) / active.height, 1);
+      active.set({
+        scaleX: scale,
+        scaleY: scale,
+        angle: 0
+      });
+      active.center();
+      active.setCoords();
+      canvas.requestRenderAll();
+      saveHistory();
+      showToast('已重設圖片大小與置中');
+    });
+
+    btnDeleteObj.addEventListener('click', () => {
+      const activeObjects = canvas.getActiveObjects();
+      if (!activeObjects.length) return;
+      activeObjects.forEach(obj => canvas.remove(obj));
+      canvas.discardActiveObject();
+      canvas.requestRenderAll();
+      updateSelectionSubbar();
+      saveHistory();
+    });
+
+    // =========================================================================
+    // 8. 插入題目圖片到白板（自動縮放、置中、置底、切換到選取模式）
+    // =========================================================================
+    function addQuestionImageToBoard(dataUrl) {
+      fabric.Image.fromURL(dataUrl, (img) => {
+        if (!img || !img.width || !img.height) {
+          showToast('圖片讀取失敗，請重試');
+          return;
+        }
+
+        // 自動縮放至畫布舒適大小（最大寬度 60%、最大高度 65%）
+        const maxW = canvas.width * 0.6;
+        const maxH = canvas.height * 0.65;
+        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+
+        img.set({
+          scaleX: scale,
+          scaleY: scale,
+          originalScale: scale,
+          isQuestionImage: true,
+          isLocked: false,
+          lockUniScaling: false
+        });
+
+        canvas.add(img);
+        img.center();
+        img.setCoords();
+
+        // 確保題目圖片在最底層，讓筆跡永遠畫在圖片上面
+        enforceLayerOrder();
+
+        // 自動切換至「選取/縮放」模式並選中圖片，方便家長馬上調整大小與位置
+        setTool('select');
+        canvas.setActiveObject(img);
+        canvas.requestRenderAll();
+        updateSelectionSubbar();
+        saveHistory();
+
+        showToast('題目已貼上！可拖曳角落縮放，完成後切換畫筆開始講解');
+      }, { crossOrigin: 'anonymous' });
+    }
+
+    // 透過 File / Blob 讀取圖片
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => addQuestionImageToBoard(e.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    // =========================================================================
+    // 9. 擷取網頁題目 (getDisplayMedia + 全螢幕互動裁切視窗)
+    // =========================================================================
+    const btnCapture = document.getElementById('btn-capture');
+    const cropModal = document.getElementById('crop-modal');
+    const cropCanvas = document.getElementById('crop-canvas');
+    const cropCtx = cropCanvas.getContext('2d');
+    const cropDimBadge = document.getElementById('crop-dim-badge');
+    const btnCropCancel = document.getElementById('btn-crop-cancel');
+    const btnCropConfirm = document.getElementById('btn-crop-confirm');
+
+    const guideModal = document.getElementById('guide-modal');
+    const guideReason = document.getElementById('guide-reason');
+
+    let capturedFullCanvas = null; // 儲存原始高解析度截圖
+    let cropSelection = null;      // { x, y, w, h } 以 cropCanvas 內部像素為單位
+    let isCroppingDrag = false;
+    let cropStart = { x: 0, y: 0 };
+
+    function openGuideModal(reasonText) {
+      if (reasonText) guideReason.textContent = reasonText;
+      guideModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-guide-close').addEventListener('click', () => guideModal.classList.add('hidden'));
+    document.getElementById('btn-guide-ok').addEventListener('click', () => guideModal.classList.add('hidden'));
+    document.getElementById('btn-guide-upload').addEventListener('click', () => {
+      guideModal.classList.add('hidden');
+      document.getElementById('file-input').click();
+    });
+
+    btnCapture.addEventListener('click', async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        openGuideModal('您的瀏覽器目前不支援網頁分頁擷取 API，請改用系統截圖快捷鍵後按 Ctrl+V 直接貼上：');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { cursor: 'never' },
+          audio: false
+        });
+
+        const video = document.createElement('video');
+        video.srcObject = stream;
+        video.muted = true;
+        video.playsInline = true;
+
+        await new Promise((resolve) => {
+          video.onloadedmetadata = () => {
+            video.play().then(resolve).catch(resolve);
+          };
+        });
+
+        // 稍微等待一個影格確保畫面已繪製完成
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        // 將高解析度影格繪製到離屏畫布
+        capturedFullCanvas = document.createElement('canvas');
+        capturedFullCanvas.width = video.videoWidth;
+        capturedFullCanvas.height = video.videoHeight;
+        const fullCtx = capturedFullCanvas.getContext('2d');
+        fullCtx.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+
+        // 立即停止所有媒體串流軌道
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+
+        openCropModal();
+      } catch (err) {
+        // 使用者取消或權限被拒（例如在受限的 iframe 中）
+        if (err && err.name === 'NotAllowedError') {
+          openGuideModal('您取消了分頁選擇，或目前網頁環境未開放螢幕擷取權限。您可以改用系統截圖後直接貼上：');
+        } else {
+          openGuideModal('目前無法啟動螢幕擷取功能。您可以改用系統截圖快捷鍵擷取題目，再按 Ctrl+V 貼上：');
+        }
+      }
+    });
+
+    function openCropModal() {
+      if (!capturedFullCanvas) return;
+      cropSelection = null;
+      btnCropConfirm.disabled = true;
+      cropDimBadge.classList.add('hidden');
+
+      cropCanvas.width = capturedFullCanvas.width;
+      cropCanvas.height = capturedFullCanvas.height;
+      drawCropOverlay();
+      cropModal.classList.remove('hidden');
+    }
+
+    function drawCropOverlay() {
+      if (!capturedFullCanvas) return;
+      const w = cropCanvas.width;
+      const h = cropCanvas.height;
+
+      cropCtx.clearRect(0, 0, w, h);
+      cropCtx.drawImage(capturedFullCanvas, 0, 0, w, h);
+
+      // 繪製半透明暗色遮罩
+      cropCtx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      cropCtx.fillRect(0, 0, w, h);
+
+      if (cropSelection && cropSelection.w > 4 && cropSelection.h > 4) {
+        const { x, y, w: sw, h: sh } = cropSelection;
+        // 還原選取框內的清晰原圖
+        cropCtx.drawImage(capturedFullCanvas, x, y, sw, sh, x, y, sw, sh);
+
+        // 繪製藍色清晰邊框
+        cropCtx.strokeStyle = '#3b82f6';
+        cropCtx.lineWidth = Math.max(3, w / 450);
+        cropCtx.strokeRect(x, y, sw, sh);
+
+        // 繪製白色內框增加對比
+        cropCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        cropCtx.lineWidth = Math.max(1.5, w / 900);
+        cropCtx.strokeRect(x + 2, y + 2, sw - 4, sh - 4);
+      }
+    }
+
+    function getCropPointerPos(e) {
+      const rect = cropCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const scaleX = cropCanvas.width / rect.width;
+      const scaleY = cropCanvas.height / rect.height;
+      return {
+        x: Math.max(0, Math.min(cropCanvas.width, (clientX - rect.left) * scaleX)),
+        y: Math.max(0, Math.min(cropCanvas.height, (clientY - rect.top) * scaleY)),
+        displayX: clientX - rect.left,
+        displayY: clientY - rect.top
+      };
+    }
+
+    function startCropDrag(e) {
+      e.preventDefault();
+      isCroppingDrag = true;
+      const pos = getCropPointerPos(e);
+      cropStart = { x: pos.x, y: pos.y };
+      cropSelection = { x: pos.x, y: pos.y, w: 0, h: 0 };
+      btnCropConfirm.disabled = true;
+      drawCropOverlay();
+    }
+
+    function moveCropDrag(e) {
+      if (!isCroppingDrag) return;
+      e.preventDefault();
+      const pos = getCropPointerPos(e);
+      const x = Math.min(cropStart.x, pos.x);
+      const y = Math.min(cropStart.y, pos.y);
+      const w = Math.abs(pos.x - cropStart.x);
+      const h = Math.abs(pos.y - cropStart.y);
+
+      cropSelection = { x, y, w, h };
+      drawCropOverlay();
+
+      if (w > 12 && h > 12) {
+        btnCropConfirm.disabled = false;
+        cropDimBadge.textContent = `${Math.round(w)} × ${Math.round(h)}`;
+        cropDimBadge.style.left = `${Math.max(8, pos.displayX - 40)}px`;
+        cropDimBadge.style.top = `${Math.max(8, pos.displayY - 30)}px`;
+        cropDimBadge.classList.remove('hidden');
+      } else {
+        btnCropConfirm.disabled = true;
+        cropDimBadge.classList.add('hidden');
+      }
+    }
+
+    function endCropDrag() {
+      isCroppingDrag = false;
+    }
+
+    cropCanvas.addEventListener('mousedown', startCropDrag);
+    window.addEventListener('mousemove', moveCropDrag);
+    window.addEventListener('mouseup', endCropDrag);
+
+    cropCanvas.addEventListener('touchstart', startCropDrag, { passive: false });
+    window.addEventListener('touchmove', moveCropDrag, { passive: false });
+    window.addEventListener('touchend', endCropDrag);
+
+    btnCropCancel.addEventListener('click', () => {
+      cropModal.classList.add('hidden');
+      capturedFullCanvas = null;
+    });
+
+    btnCropConfirm.addEventListener('click', () => {
+      if (!capturedFullCanvas || !cropSelection || cropSelection.w < 10 || cropSelection.h < 10) return;
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = Math.round(cropSelection.w);
+      outCanvas.height = Math.round(cropSelection.h);
+      const outCtx = outCanvas.getContext('2d');
+      outCtx.drawImage(
+        capturedFullCanvas,
+        cropSelection.x, cropSelection.y, cropSelection.w, cropSelection.h,
+        0, 0, outCanvas.width, outCanvas.height
+      );
+
+      const dataUrl = outCanvas.toDataURL('image/png');
+      cropModal.classList.add('hidden');
+      capturedFullCanvas = null;
+      addQuestionImageToBoard(dataUrl);
+    });
+
+    // =========================================================================
+    // 10. 剪貼簿貼上 (Ctrl+V)、上傳按鈕與拖放圖片
+    // =========================================================================
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image') !== -1) {
+          const blob = items[i].getAsFile();
+          handleImageFile(blob);
+          e.preventDefault();
+          break;
+        }
+      }
+    });
+
+    const fileInput = document.getElementById('file-input');
+    document.getElementById('btn-upload').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleImageFile(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+
+    // 拖放圖片到白板
+    const dropOverlay = document.getElementById('drop-overlay');
+    let dragCounter = 0;
+
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      dropOverlay.classList.remove('hidden');
+    });
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        dropOverlay.classList.add('hidden');
+      }
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      dropOverlay.classList.add('hidden');
+      const file = e.dataTransfer?.files?.[0];
+      if (file && file.type.startsWith('image/')) {
+        handleImageFile(file);
+      }
+    });
+
+    // =========================================================================
+    // 11. 清除功能（只清筆跡 vs 全部清空）
+    // =========================================================================
+    document.getElementById('btn-clear-ink').addEventListener('click', () => {
+      const paths = canvas.getObjects('path');
+      if (paths.length === 0) {
+        showToast('目前白板上沒有手寫筆跡');
+        return;
+      }
+      paths.forEach(p => canvas.remove(p));
+      canvas.requestRenderAll();
+      saveHistory();
+      showToast('已清除所有筆跡，題目圖片已保留');
+    });
+
+    const confirmClearModal = document.getElementById('confirm-clear-modal');
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      if (canvas.getObjects().length === 0) {
+        showToast('白板已經是空的');
+        return;
+      }
+      confirmClearModal.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+      confirmClearModal.classList.add('hidden');
+    });
+
+    document.getElementById('btn-confirm-yes').addEventListener('click', () => {
+      confirmClearModal.classList.add('hidden');
+      canvas.clear();
+      canvas.setBackgroundColor('transparent', canvas.renderAll.bind(canvas));
+      updateSelectionSubbar();
+      saveHistory();
+      showToast('已清空整個白板');
+    });
+
+    // =========================================================================
+    // 12. 背景紙張切換與存成 PNG 圖片
+    // =========================================================================
+    const bgLabel = document.getElementById('bg-label');
+    document.getElementById('btn-bg-toggle').addEventListener('click', () => {
+      boardWrapper.classList.remove(BG_MODES[state.bgIndex].className);
+      state.bgIndex = (state.bgIndex + 1) % BG_MODES.length;
+      const nextMode = BG_MODES[state.bgIndex];
+      boardWrapper.classList.add(nextMode.className);
+      bgLabel.textContent = nextMode.label;
+      showToast(`背景已切換為「${nextMode.label}」`);
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      // 取消選取框，避免選取控制點被匯出
+      canvas.discardActiveObject();
+      canvas.renderAll();
+
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      const ctx = exportCanvas.getContext('2d');
+
+      // 繪製對應的背景紙張
+      const mode = BG_MODES[state.bgIndex].id;
+      ctx.fillStyle = mode === 'lined' ? '#fffdf7' : '#ffffff';
+      ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+      if (mode === 'grid') {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= exportCanvas.width; x += 28) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, exportCanvas.height); ctx.stroke();
+        }
+        for (let y = 0; y <= exportCanvas.height; y += 28) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(exportCanvas.width, y); ctx.stroke();
+        }
+      } else if (mode === 'lined') {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+        ctx.lineWidth = 1;
+        for (let y = 36; y <= exportCanvas.height; y += 36) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(exportCanvas.width, y); ctx.stroke();
+        }
+      }
+
+      // 疊加 Fabric 畫布內容
+      const fabricImg = new Image();
+      fabricImg.onload = () => {
+        ctx.drawImage(fabricImg, 0, 0);
+        const link = document.createElement('a');
+        const timestamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+        link.download = `黑熊數學白板工具_${timestamp}.png`;
+        link.href = exportCanvas.toDataURL('image/png');
+        link.click();
+        showToast('已下載解題圖片！');
+      };
+      fabricImg.src = canvas.toDataURL({ format: 'png', multiplier: 1 });
+    });
+
+    // =========================================================================
+    // 13. 鍵盤快捷鍵支援 (V / P / H / E / Ctrl+Z / Ctrl+Y / Delete / Esc)
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      // 若正在輸入框中則不觸發快捷鍵
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+
+      // Esc 關閉開啟中的彈窗
+      if (e.key === 'Escape') {
+        cropModal.classList.add('hidden');
+        guideModal.classList.add('hidden');
+        confirmClearModal.classList.add('hidden');
+        capturedFullCanvas = null;
+        return;
+      }
+
+      // 裁切視窗開啟時不觸發白板快捷鍵
+      if (!cropModal.classList.contains('hidden')) return;
+
+      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
+      if (isCtrlOrCmd && key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          restoreHistory(state.historyIndex + 1);
+        } else {
+          restoreHistory(state.historyIndex - 1);
+        }
+        return;
+      }
+
+      if (isCtrlOrCmd && key === 'y') {
+        e.preventDefault();
+        restoreHistory(state.historyIndex + 1);
+        return;
+      }
+
+      // 單鍵工具切換
+      if (!isCtrlOrCmd && !e.altKey) {
+        if (key === 'v') {
+          setTool('select');
+        } else if (key === 'p') {
+          setTool('pen');
+        } else if (key === 'h') {
+          setTool('highlighter');
+        } else if (key === 'e') {
+          setTool('eraser');
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          const activeObjects = canvas.getActiveObjects();
+          if (activeObjects.length > 0 && state.tool === 'select') {
+            e.preventDefault();
+            activeObjects.forEach(obj => canvas.remove(obj));
+            canvas.discardActiveObject();
+            canvas.requestRenderAll();
+            updateSelectionSubbar();
+            saveHistory();
+          }
+        }
+      }
+    });
+
+    // =========================================================================
+    // 14. 啟動預設工具
+    // =========================================================================
+    setTool('pen');
+  </script>
+</body>
+</html>
