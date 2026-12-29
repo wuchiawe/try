@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>宜蘭縣玉田國小自治幹部線上投票</title>
+  <!-- 引入 Chart.js 用於即時開票圓餅圖 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #dcfce7 100%);
+      color: #1e293b;
+    }
+
+    /* 密碼錯誤震動動畫 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake {
+      animation: shake 0.4s ease;
+    }
+
+    /* Toast 淡入動畫 */
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translate(-50%, -12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-animate {
+      animation: fadeInDown 0.25s ease;
+    }
+
+    /* 編輯模式切換顯示 */
+    .edit-fields {
+      display: none;
+    }
+    body.edit-mode .edit-fields {
+      display: block;
+    }
+    body.edit-mode .candidate-card {
+      cursor: default;
+    }
+  </style>
+</head>
+<body class="pb-16">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-4 border-sky-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <h1 class="text-lg sm:text-2xl font-bold text-sky-700 tracking-wide">
+          🏫 宜蘭縣玉田國小自治幹部線上投票
+        </h1>
+        <span class="bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-bold px-3 py-1 rounded-full">
+          環保無紙化
+        </span>
+      </div>
+      <button id="btnAdminToggle" onclick="openPasswordModal()"
+        class="bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-bold text-sm sm:text-base px-4 py-2 rounded-xl shadow transition">
+        ⚙️ 設定 / 編輯候選人資料
+      </button>
+    </div>
+  </header>
+
+  <!-- 溫馨提醒 Toast -->
+  <div id="toast" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-red-50 border-2 border-red-300 text-red-700 font-bold px-6 py-3 rounded-full shadow-lg text-sm sm:text-base toast-animate whitespace-nowrap"></div>
+
+  <!-- 主內容容器 -->
+  <main class="max-w-6xl mx-auto px-4 mt-6 space-y-6">
+
+    <!-- 後台管理編輯橫幅（驗證通過後顯示） -->
+    <section id="adminBanner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 shadow-md">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h3 class="text-lg font-bold text-amber-800">🛠️ 管理員編輯模式已啟用</h3>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openConfirmModal('resetVotes')"
+            class="bg-red-500 hover:bg-red-600 text-white font-bold text-sm px-4 py-2 rounded-xl shadow transition">
+            🗑️ 重置所有票數與投票紀錄
+          </button>
+          <button onclick="logoutAdmin()"
+            class="bg-slate-600 hover:bg-slate-700 text-white font-bold text-sm px-4 py-2 rounded-xl shadow transition">
+            🔒 登出並鎖定
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 工具 1：匯入 CSV 投票人名單 -->
+        <div class="bg-white border border-amber-200 rounded-xl p-4 space-y-2">
+          <h4 class="font-bold text-slate-800">📂 匯入投票人名單 (CSV 檔)</h4>
+          <p class="text-xs text-slate-500">
+            格式：<code class="bg-slate-100 px-1 py-0.5 rounded">班級,姓名</code>（UTF-8 編碼）
+          </p>
+          <input type="file" id="csvFileInput" accept=".csv" class="block w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-bold hover:file:bg-emerald-100" />
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="downloadSampleCSV()"
+              class="border border-emerald-500 text-emerald-700 hover:bg-emerald-50 font-bold text-xs px-3 py-1.5 rounded-lg transition">
+              ⬇️ 下載範例 CSV 檔
+            </button>
+            <button onclick="openConfirmModal('clearVoters')"
+              class="border border-red-400 text-red-600 hover:bg-red-50 font-bold text-xs px-3 py-1.5 rounded-lg transition">
+              清除名單
+            </button>
+          </div>
+          <div id="csvStatus" class="text-xs font-bold text-sky-700 pt-1"></div>
+        </div>
+
+        <!-- 工具 2：修改管理員密碼 -->
+        <div class="bg-white border border-amber-200 rounded-xl p-4 space-y-2">
+          <h4 class="font-bold text-slate-800">🔑 修改管理員密碼</h4>
+          <p class="text-xs text-slate-500">修改後會自動儲存在瀏覽器 localStorage 中。</p>
+          <div class="flex gap-2 pt-1">
+            <input type="text" id="newAdminPwd" placeholder="輸入新密碼"
+              class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            <button onclick="changeAdminPassword()"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2 rounded-lg transition">
+              儲存
+            </button>
+          </div>
+          <p id="pwdSyncMsg" class="text-xs font-bold text-emerald-700 min-h-[1rem]"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 前置投票人身分驗證區 -->
+    <section class="bg-white/95 border-2 border-sky-200 rounded-2xl p-5 shadow-md">
+      <h2 class="text-base sm:text-lg font-bold text-sky-700 mb-3">
+        👤 第一步：請先選擇您的班級與姓名（必選）
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="voterClass" class="block text-sm font-bold text-slate-700 mb-1.5">班級：</label>
+          <select id="voterClass"
+            class="w-full p-3 text-base rounded-xl border-2 border-sky-200 bg-white focus:outline-none focus:border-sky-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed transition">
+            <option value="">-- 請先選擇班級 --</option>
+          </select>
+        </div>
+        <div>
+          <label for="voterName" class="block text-sm font-bold text-slate-700 mb-1.5">姓名：</label>
+          <select id="voterName" disabled
+            class="w-full p-3 text-base rounded-xl border-2 border-sky-200 bg-white focus:outline-none focus:border-sky-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed transition">
+            <option value="">-- 請先選擇班級 --</option>
+          </select>
+        </div>
+      </div>
+      <p id="voterHint" class="text-xs sm:text-sm text-slate-500 mt-2.5"></p>
+    </section>
+
+    <!-- 第二步：左右兩欄選舉區 -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- 左欄：自治鄉長 -->
+      <div class="bg-white rounded-2xl p-5 shadow-md border-t-8 border-sky-500">
+        <h2 class="text-xl font-bold text-sky-700 text-center mb-4">
+          🎖️ 自治鄉長 選舉（請選 1 人）
+        </h2>
+        <div id="mayorList" class="space-y-4"></div>
+      </div>
+
+      <!-- 右欄：環保小署長 -->
+      <div class="bg-white rounded-2xl p-5 shadow-md border-t-8 border-emerald-500">
+        <h2 class="text-xl font-bold text-emerald-700 text-center mb-4">
+          🌱 環保小署長 選舉（請選 1 人）
+        </h2>
+        <div id="ecoList" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- 送出選票按鈕 -->
+    <div class="text-center py-2">
+      <button onclick="submitVote()"
+        class="bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-600 hover:to-emerald-600 active:scale-95 text-white font-bold text-xl px-12 py-4 rounded-full shadow-lg hover:shadow-xl transition">
+        📨 送出選票
+      </button>
+    </div>
+
+    <!-- 即時開票統計與圓餅圖 -->
+    <section class="bg-white/95 border-2 border-sky-200 rounded-2xl p-5 sm:p-6 shadow-md">
+      <div class="text-center mb-6">
+        <h2 class="text-xl sm:text-2xl font-bold text-sky-700 mb-2">📊 即時開票統計結果</h2>
+        <span id="totalVotesBadge" class="inline-block bg-sky-100 text-sky-800 font-bold px-5 py-1.5 rounded-full text-sm sm:text-base">
+          總投票人數：0 人
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center">
+          <h3 class="font-bold text-sky-700 text-lg mb-3">自治鄉長 得票統計</h3>
+          <div class="max-w-[260px] mx-auto mb-4">
+            <canvas id="mayorChart"></canvas>
+          </div>
+          <div id="mayorStats" class="border-t border-slate-200 pt-3 text-left text-sm space-y-1.5"></div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center">
+          <h3 class="font-bold text-emerald-700 text-lg mb-3">環保小署長 得票統計</h3>
+          <div class="max-w-[260px] mx-auto mb-4">
+            <canvas id="ecoChart"></canvas>
+          </div>
+          <div id="ecoStats" class="border-t border-slate-200 pt-3 text-left text-sm space-y-1.5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 密碼驗證視窗 -->
+  <div id="pwdModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="pwdModalBox" class="bg-white border-4 border-sky-200 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+      <h2 class="text-xl font-bold text-sky-700 mb-1">🔒 管理員密碼驗證</h2>
+      <p class="text-sm text-slate-500 mb-4">請輸入管理員密碼以進入編輯模式</p>
+      <div class="relative mb-2">
+        <input type="password" id="pwdInput" placeholder="請輸入密碼"
+          class="w-full border-2 border-slate-300 rounded-xl px-4 py-2.5 pr-12 text-lg focus:outline-none focus:border-sky-500" />
+        <button type="button" id="togglePwdBtn" onclick="togglePasswordVisibility()"
+          class="absolute right-3 top-1/2 -translate-y-1/2 text-xl" aria-label="顯示或隱藏密碼">👁️</button>
+      </div>
+      <p id="pwdError" class="text-sm text-red-500 font-bold min-h-[1.25rem] mb-3"></p>
+      <div class="flex justify-center gap-3">
+        <button onclick="closePasswordModal()"
+          class="bg-slate-500 hover:bg-slate-600 text-white font-bold px-5 py-2 rounded-xl transition">
+          取消
+        </button>
+        <button onclick="verifyPassword()"
+          class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-2 rounded-xl transition">
+          登入驗證
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂確認視窗（取代原生 confirm） -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border-4 border-amber-200 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h2 id="confirmTitle" class="text-lg font-bold text-slate-800 mb-2">確定要執行嗎？</h2>
+      <p id="confirmDesc" class="text-sm text-slate-500 mb-5"></p>
+      <div class="flex justify-center gap-3">
+        <button onclick="closeConfirmModal()"
+          class="bg-slate-500 hover:bg-slate-600 text-white font-bold px-5 py-2 rounded-xl transition">
+          取消
+        </button>
+        <button id="confirmOkBtn"
+          class="bg-red-500 hover:bg-red-600 text-white font-bold px-5 py-2 rounded-xl transition">
+          確定執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 恭喜完成投票覆蓋畫面 -->
+  <div id="successModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border-4 border-emerald-300 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl">
+      <div class="text-6xl mb-3">🎉</div>
+      <h2 class="text-2xl font-bold text-emerald-700 mb-2">恭喜你已完成投票！</h2>
+      <p id="successVoterInfo" class="text-base font-bold text-slate-700 mb-1"></p>
+      <p class="text-sm text-slate-500 mb-4">感謝你投下神聖的一票</p>
+      <div id="countdownNum" class="text-5xl font-bold text-emerald-600 my-2">3</div>
+      <p class="text-xs text-slate-400">秒後自動清空選項並返回投票畫面...</p>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. 預設資料與狀態管理
+       ============================================================ */
+    const DEFAULT_PWD = "9882461";
+    const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+        <rect width="100" height="100" fill="#e0f2fe"/>
+        <circle cx="50" cy="38" r="18" fill="#0284c7"/>
+        <path d="M20 88c0-18 14-30 30-30s30 12 30 30" fill="#0284c7"/>
+      </svg>`
+    );
+
+    const DEFAULT_CANDIDATES = {
+      mayor: [
+        {
+          id: "m1",
+          number: "1號",
+          name: "王小明",
+          platform: "增設班級快樂閱讀角，豐富課外好書\n定期更新下課運動器材，大家玩得更開心\n設立學生心聲信箱，傾聽同學的建議",
+          photo: DEFAULT_AVATAR,
+          votes: 0
+        },
+        {
+          id: "m2",
+          number: "2號",
+          name: "李小華",
+          platform: "舉辦班際趣味競賽，讓全校感情更好\n推動禮貌小天使，打造溫暖友善校園\n協助反映設施修繕，維護大家的安全",
+          photo: DEFAULT_AVATAR,
+          votes: 0
+        }
+      ],
+      eco: [
+        {
+          id: "e1",
+          number: "1號",
+          name: "陳大文",
+          platform: "推廣自備環保餐具與水壺，減少塑膠垃圾\n落實資源回收分類，招募環保小尖兵\n舉辦二手書與玩具交換，讓愛心延續",
+          photo: DEFAULT_AVATAR,
+          votes: 0
+        },
+        {
+          id: "e2",
+          number: "2號",
+          name: "林美美",
+          platform: "落實隨手關燈與省水，愛護地球資源\n維護校園整潔，美化班級角落小花園\n推廣廢紙回收再利用，減少紙張浪費",
+          photo: DEFAULT_AVATAR,
+          votes: 0
+        }
+      ]
+    };
+
+    let adminPassword = localStorage.getItem("yt_admin_pwd") || DEFAULT_PWD;
+    let candidates = JSON.parse(localStorage.getItem("yt_candidates")) || DEFAULT_CANDIDATES;
+    let votersData = JSON.parse(localStorage.getItem("yt_voters_data")) || {};
+    let votedList = JSON.parse(localStorage.getItem("yt_voted_list")) || [];
+    let totalVotes = parseInt(localStorage.getItem("yt_total_votes") || "0", 10);
+
+    let selectedMayor = null;
+    let selectedEco = null;
+    let isEditMode = false;
+    let pendingConfirmAction = null;
+
+    let mayorChartInstance = null;
+    let ecoChartInstance = null;
+
+    /* ============================================================
+       2. 初始化
+       ============================================================ */
+    window.addEventListener("DOMContentLoaded", () => {
+      renderClassDropdown();
+      updateCSVStatus();
+      renderCandidates();
+      renderCharts();
+
+      document.getElementById("pwdInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") verifyPassword();
+      });
+      document.getElementById("voterClass").addEventListener("change", onClassChange);
+      document.getElementById("csvFileInput").addEventListener("change", handleCSVUpload);
+      document.getElementById("confirmOkBtn").addEventListener("click", executeConfirmedAction);
+    });
+
+    function saveState() {
+      try {
+        localStorage.setItem("yt_candidates", JSON.stringify(candidates));
+        localStorage.setItem("yt_voters_data", JSON.stringify(votersData));
+        localStorage.setItem("yt_voted_list", JSON.stringify(votedList));
+        localStorage.setItem("yt_total_votes", String(totalVotes));
+        localStorage.setItem("yt_admin_pwd", adminPassword);
+      } catch (err) {
+        showToast("儲存空間已滿，建議縮小候選人照片檔案大小。");
+      }
+    }
+
+    function showToast(msg, isSuccess = false) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      if (isSuccess) {
+        toast.className = "fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-emerald-50 border-2 border-emerald-300 text-emerald-700 font-bold px-6 py-3 rounded-full shadow-lg text-sm sm:text-base toast-animate whitespace-nowrap";
+      } else {
+        toast.className = "fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-red-50 border-2 border-red-300 text-red-700 font-bold px-6 py-3 rounded-full shadow-lg text-sm sm:text-base toast-animate whitespace-nowrap";
+      }
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatPlatformToList(text) {
+      if (!text) return "";
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) return "";
+      return `<ul class="list-disc pl-5 text-sm text-slate-600 leading-relaxed space-y-1 break-words">` +
+        lines.map(line => `<li>${escapeHtml(line)}</li>`).join("") +
+        `</ul>`;
+    }
+
+    /* ============================================================
+       3. 投票人身分連動選單與 CSV 匯入
+       ============================================================ */
+    function renderClassDropdown() {
+      const classSelect = document.getElementById("voterClass");
+      const nameSelect = document.getElementById("voterName");
+      const hint = document.getElementById("voterHint");
+      const classes = Object.keys(votersData);
+
+      classSelect.innerHTML = '<option value="">-- 請先選擇班級 --</option>';
+
+      if (classes.length === 0) {
+        classSelect.disabled = true;
+        hint.textContent = "💡 提示：管理員尚未匯入投票人名單（可於後台匯入 CSV 檔）。";
+      } else {
+        classSelect.disabled = false;
+        classes.forEach(cls => {
+          const opt = document.createElement("option");
+          opt.value = cls;
+          opt.textContent = cls;
+          classSelect.appendChild(opt);
+        });
+        hint.textContent = `目前名單共有 ${classes.length} 個班級，請依序選擇班級與姓名。`;
+      }
+
+      nameSelect.innerHTML = '<option value="">-- 請先選擇班級 --</option>';
+      nameSelect.disabled = true;
+    }
+
+    function onClassChange() {
+      const selectedClass = document.getElementById("voterClass").value;
+      const nameSelect = document.getElementById("voterName");
+
+      if (!selectedClass) {
+        nameSelect.innerHTML = '<option value="">-- 請先選擇班級 --</option>';
+        nameSelect.disabled = true;
+        return;
+      }
+
+      nameSelect.disabled = false;
+      nameSelect.innerHTML = '<option value="">-- 請選擇您的姓名 --</option>';
+
+      (votersData[selectedClass] || []).forEach(name => {
+        const key = `${selectedClass}_${name}`;
+        const hasVoted = votedList.includes(key);
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = hasVoted ? `${name} (已完成投票)` : name;
+        if (hasVoted) opt.disabled = true;
+        nameSelect.appendChild(opt);
+      });
+    }
+
+    function handleCSVUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        const text = event.target.result;
+        const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+        const newData = {};
+        let count = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+          const parts = line.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+          const cls = parts[0];
+          const name = parts[1];
+
+          if (i === 0 && (cls === "班級" || name === "姓名")) continue;
+          if (!cls || !name) continue;
+
+          if (!newData[cls]) newData[cls] = [];
+          if (!newData[cls].includes(name)) {
+            newData[cls].push(name);
+            count++;
+          }
+        }
+
+        if (count === 0) {
+          showToast("CSV 解析失敗，請確認格式為「班級,姓名」（UTF-8）！");
+          return;
+        }
+
+        votersData = newData;
+        saveState();
+        renderClassDropdown();
+        updateCSVStatus();
+        showToast(`✅ 成功匯入 ${Object.keys(votersData).length} 個班級，共 ${count} 位學生！`, true);
+      };
+      reader.readAsText(file, "UTF-8");
+      e.target.value = "";
+    }
+
+    function updateCSVStatus() {
+      const statusEl = document.getElementById("csvStatus");
+      const classCount = Object.keys(votersData).length;
+      const studentCount = Object.values(votersData).reduce((sum, arr) => sum + arr.length, 0);
+      if (studentCount > 0) {
+        statusEl.textContent = `✅ 已載入：${classCount} 班 / ${studentCount} 人（已投：${votedList.length} 人）`;
+      } else {
+        statusEl.textContent = "⚠️ 尚未匯入名單";
+      }
+    }
+
+    function downloadSampleCSV() {
+      const sample = "\uFEFF班級,姓名\n三年甲班,王小明\n三年甲班,李小華\n三年甲班,陳大文\n三年乙班,林美美\n三年乙班,張志豪\n四年甲班,吳佳穎";
+      const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "玉田國小投票人名單範例.csv";
+      link.click();
+    }
+
+    /* ============================================================
+       4. 候選人渲染與後台編輯
+       ============================================================ */
+    function renderCandidates() {
+      renderGroup("mayor", "mayorList", selectedMayor, "sky");
+      renderGroup("eco", "ecoList", selectedEco, "emerald");
+    }
+
+    function renderGroup(groupKey, containerId, selectedId, color) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+
+      const selectedRing = color === "sky"
+        ? "border-sky-500 bg-sky-50 ring-2 ring-sky-200"
+        : "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200";
+      const badgeColor = color === "sky" ? "bg-sky-600" : "bg-emerald-600";
+      const checkSelected = color === "sky"
+        ? "bg-sky-600 border-sky-600 text-white"
+        : "bg-emerald-600 border-emerald-600 text-white";
+
+      candidates[groupKey].forEach((cand, idx) => {
+        const isSelected = selectedId === cand.id && !isEditMode;
+        const card = document.createElement("div");
+        card.className = `candidate-card border-2 rounded-2xl p-4 cursor-pointer transition hover:-translate-y-0.5 ${
+          isSelected ? selectedRing : "border-slate-200 bg-slate-50 hover:bg-white"
+        }`;
+
+        card.onclick = () => {
+          if (isEditMode) return;
+          if (groupKey === "mayor") selectedMayor = cand.id;
+          else selectedEco = cand.id;
+          renderCandidates();
+        };
+
+        card.innerHTML = `
+          <div class="flex items-start gap-4">
+            <img src="${cand.photo}" alt="${escapeHtml(cand.name)}"
+              class="w-20 h-20 rounded-full object-cover border-4 border-white shadow shrink-0 bg-slate-200" />
+            <div class="flex-1 min-w-0">
+              <span class="badge-num inline-block ${badgeColor} text-white text-xs font-bold px-2.5 py-0.5 rounded-full mb-1">
+                ${escapeHtml(cand.number)}
+              </span>
+              <div class="candidate-name text-xl font-bold text-slate-800 mb-1.5">${escapeHtml(cand.name)}</div>
+              <div class="platform-display">${formatPlatformToList(cand.platform)}</div>
+            </div>
+            ${isEditMode ? "" : `
+              <div class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 mt-1 text-sm font-bold ${
+                isSelected ? checkSelected : "border-slate-300 bg-white text-transparent"
+              }">✓</div>
+            `}
+          </div>
+
+          <div class="edit-fields mt-4 pt-3 border-t border-dashed border-slate-300 space-y-2" onclick="event.stopPropagation()">
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">號次：</label>
+                <input type="text" value="${escapeHtml(cand.number)}"
+                  oninput="updateCandidate('${groupKey}', ${idx}, 'number', this.value, this)"
+                  class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">姓名：</label>
+                <input type="text" value="${escapeHtml(cand.name)}"
+                  oninput="updateCandidate('${groupKey}', ${idx}, 'name', this.value, this)"
+                  class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">政見（每換行一次即為一條新政見）：</label>
+              <textarea rows="4"
+                oninput="updateCandidate('${groupKey}', ${idx}, 'platform', this.value, this)"
+                class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-sm leading-relaxed">${escapeHtml(cand.platform)}</textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">上傳照片：</label>
+              <input type="file" accept="image/*"
+                onchange="uploadCandidatePhoto('${groupKey}', ${idx}, this)"
+                class="block w-full text-xs text-slate-600" />
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function updateCandidate(groupKey, idx, field, value, inputEl) {
+      candidates[groupKey][idx][field] = value;
+      saveState();
+
+      const card = inputEl.closest(".candidate-card");
+      if (card) {
+        if (field === "number") card.querySelector(".badge-num").textContent = value;
+        if (field === "name") card.querySelector(".candidate-name").textContent = value;
+        if (field === "platform") {
+          card.querySelector(".platform-display").innerHTML = formatPlatformToList(value);
+        }
+      }
+      renderCharts();
+    }
+
+    function uploadCandidatePhoto(groupKey, idx, input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        candidates[groupKey][idx].photo = e.target.result;
+        saveState();
+        renderCandidates();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ============================================================
+       5. 送出選票驗證與倒數返回
+       ============================================================ */
+    function submitVote() {
+      if (isEditMode) {
+        showToast("目前為編輯模式，請先登出後再進行投票喔！");
+        return;
+      }
+
+      const hasVotersList = Object.keys(votersData).length > 0;
+      const selectedClass = document.getElementById("voterClass").value;
+      const selectedName = document.getElementById("voterName").value;
+
+      if (hasVotersList) {
+        if (!selectedClass || !selectedName) {
+          showToast("溫馨提醒：請先選擇您的「班級」與「姓名」喔！");
+          return;
+        }
+        const voterKey = `${selectedClass}_${selectedName}`;
+        if (votedList.includes(voterKey)) {
+          showToast(`${selectedClass} ${selectedName} 同學已經投過票囉！`);
+          return;
+        }
+      }
+
+      if (!selectedMayor || !selectedEco) {
+        showToast("溫馨提醒：請完成「自治鄉長」與「環保小署長」兩項選擇！");
+        return;
+      }
+
+      const mCand = candidates.mayor.find(c => c.id === selectedMayor);
+      const eCand = candidates.eco.find(c => c.id === selectedEco);
+      if (mCand) mCand.votes += 1;
+      if (eCand) eCand.votes += 1;
+      totalVotes += 1;
+
+      if (hasVotersList && selectedClass && selectedName) {
+        votedList.push(`${selectedClass}_${selectedName}`);
+      }
+
+      saveState();
+      updateCSVStatus();
+      renderCharts();
+
+      const infoText = hasVotersList ? `${selectedClass} ${selectedName} 同學` : "親愛的同學";
+      document.getElementById("successVoterInfo").textContent = infoText;
+      document.getElementById("successModal").classList.remove("hidden");
+
+      let countdown = 3;
+      const numEl = document.getElementById("countdownNum");
+      numEl.textContent = countdown;
+
+      const timer = setInterval(() => {
+        countdown -= 1;
+        numEl.textContent = countdown;
+        if (countdown <= 0) {
+          clearInterval(timer);
+          document.getElementById("successModal").classList.add("hidden");
+          selectedMayor = null;
+          selectedEco = null;
+          renderCandidates();
+          renderClassDropdown();
+        }
+      }, 1000);
+    }
+
+    /* ============================================================
+       6. Chart.js 即時開票統計
+       ============================================================ */
+    function renderCharts() {
+      document.getElementById("totalVotesBadge").textContent = `總投票人數：${totalVotes} 人`;
+      drawSingleChart("mayor", "mayorChart", "mayorStats", ["#0284c7", "#38bdf8"]);
+      drawSingleChart("eco", "ecoChart", "ecoStats", ["#16a34a", "#4ade80"]);
+    }
+
+    function drawSingleChart(groupKey, canvasId, statsId, colors) {
+      const list = candidates[groupKey];
+      const labels = list.map(c => `${c.number} ${c.name}`);
+      const data = list.map(c => c.votes);
+      const sum = data.reduce((a, b) => a + b, 0);
+
+      document.getElementById(statsId).innerHTML = list.map((c, i) => {
+        const pct = sum > 0 ? ((c.votes / sum) * 100).toFixed(1) : "0.0";
+        return `
+          <div class="flex justify-between items-center">
+            <span><strong style="color:${colors[i]}">●</strong> ${escapeHtml(c.number)} ${escapeHtml(c.name)}</span>
+            <span><strong>${c.votes}</strong> 票 (${pct}%)</span>
+          </div>
+        `;
+      }).join("");
+
+      const ctx = document.getElementById(canvasId).getContext("2d");
+      if (groupKey === "mayor" && mayorChartInstance) mayorChartInstance.destroy();
+      if (groupKey === "eco" && ecoChartInstance) ecoChartInstance.destroy();
+
+      const config = {
+        type: "pie",
+        data: {
+          labels,
+          datasets: [{
+            data: sum === 0 ? [1, 1] : data,
+            backgroundColor: sum === 0 ? ["#e2e8f0", "#cbd5e1"] : colors,
+            borderWidth: 2,
+            borderColor: "#ffffff"
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: "bottom" },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  if (sum === 0) return " 尚無票數";
+                  const val = ctx.raw;
+                  const pct = ((val / sum) * 100).toFixed(1);
+                  return ` ${val} 票 (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      };
+
+      if (groupKey === "mayor") mayorChartInstance = new Chart(ctx, config);
+      else ecoChartInstance = new Chart(ctx, config);
+    }
+
+    /* ============================================================
+       7. 管理員密碼驗證與自訂確認視窗
+       ============================================================ */
+    function openPasswordModal() {
+      if (isEditMode) {
+        logoutAdmin();
+        return;
+      }
+      document.getElementById("pwdInput").value = "";
+      document.getElementById("pwdError").textContent = "";
+      document.getElementById("pwdModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("pwdInput").focus(), 100);
+    }
+
+    function closePasswordModal() {
+      document.getElementById("pwdModal").classList.add("hidden");
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById("pwdInput");
+      const btn = document.getElementById("togglePwdBtn");
+      if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "🙈";
+      } else {
+        input.type = "password";
+        btn.textContent = "👁️";
+      }
+    }
+
+    function verifyPassword() {
+      const inputVal = document.getElementById("pwdInput").value;
+      const modalBox = document.getElementById("pwdModalBox");
+      const errorEl = document.getElementById("pwdError");
+
+      if (inputVal === adminPassword) {
+        isEditMode = true;
+        document.body.classList.add("edit-mode");
+        document.getElementById("adminBanner").classList.remove("hidden");
+        document.getElementById("btnAdminToggle").textContent = "🔒 登出編輯模式";
+        closePasswordModal();
+        renderCandidates();
+      } else {
+        errorEl.textContent = "密碼錯誤，請再試一次！";
+        modalBox.classList.remove("shake");
+        void modalBox.offsetWidth;
+        modalBox.classList.add("shake");
+      }
+    }
+
+    function logoutAdmin() {
+      isEditMode = false;
+      document.body.classList.remove("edit-mode");
+      document.getElementById("adminBanner").classList.add("hidden");
+      document.getElementById("btnAdminToggle").textContent = "⚙️ 設定 / 編輯候選人資料";
+      document.getElementById("pwdSyncMsg").textContent = "";
+      renderCandidates();
+    }
+
+    function changeAdminPassword() {
+      const newPwd = document.getElementById("newAdminPwd").value.trim();
+      if (!newPwd) {
+        showToast("請輸入新密碼！");
+        return;
+      }
+      adminPassword = newPwd;
+      saveState();
+      document.getElementById("newAdminPwd").value = "";
+      document.getElementById("pwdSyncMsg").textContent = "✅ 密碼已更新並儲存！";
+    }
+
+    function openConfirmModal(action) {
+      pendingConfirmAction = action;
+      const title = document.getElementById("confirmTitle");
+      const desc = document.getElementById("confirmDesc");
+      if (action === "resetVotes") {
+        title.textContent = "重置所有票數與投票紀錄？";
+        desc.textContent = "此動作將清空所有候選人票數、總投票人數與已投票學生紀錄，且無法復原。";
+      } else if (action === "clearVoters") {
+        title.textContent = "清除投票人名單？";
+        desc.textContent = "確定要清除目前已匯入的所有班級與學生名單嗎？";
+      }
+      document.getElementById("confirmModal").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      document.getElementById("confirmModal").classList.add("hidden");
+    }
+
+    function executeConfirmedAction() {
+      if (pendingConfirmAction === "resetVotes") {
+        candidates.mayor.forEach(c => (c.votes = 0));
+        candidates.eco.forEach(c => (c.votes = 0));
+        totalVotes = 0;
+        votedList = [];
+        saveState();
+        updateCSVStatus();
+        renderCharts();
+        renderClassDropdown();
+        showToast("✅ 已重置所有票數與投票紀錄！", true);
+      } else if (pendingConfirmAction === "clearVoters") {
+        votersData = {};
+        saveState();
+        renderClassDropdown();
+        updateCSVStatus();
+        showToast("✅ 已清除投票人名單！", true);
+      }
+      closeConfirmModal();
+    }
+  </script>
+</body>
+</html>
