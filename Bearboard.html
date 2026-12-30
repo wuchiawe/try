@@ -775,13 +775,11 @@
     const shapeColorSwatchesEl = document.getElementById('shape-color-swatches');
     const selectionSubbar = document.getElementById('selection-subbar');
     const mainToolbarCard = document.getElementById('main-toolbar-card');
-    const toolSelectBtn = document.getElementById('tool-select');
     const toolbarRow2 = document.getElementById('toolbar-row-2');
     const btnToggleToolbar = document.getElementById('btn-toggle-toolbar');
     const bgSelect = document.getElementById('bg-select');
-    // 追蹤使用者是否已手動拖曳過畫筆設定條，以及上一次對齊「選取」按鈕的水平座標
+    // 追蹤使用者是否已手動拖曳過畫筆設定條（未拖曳前維持置中對齊）
     let hasUserMovedBrushBar = false;
-    let lastAlignedBrushLeft = null;
     const btnUndo = document.getElementById('btn-undo');
     const btnRedo = document.getElementById('btn-redo');
     const pageCurrentEl = document.getElementById('page-current');
@@ -790,225 +788,37 @@
     const btnNextPage = document.getElementById('btn-next-page');
     const btnAddPage = document.getElementById('btn-add-page');
     const btnDeletePage = document.getElementById('btn-delete-page');
+    const toolBtns = document.querySelectorAll('.tool-btn');
+    const sizeBtns = document.querySelectorAll('.size-btn');
+    const shapeTypeBtns = document.querySelectorAll('.shape-type-btn');
+    const shapeSizeBtns = document.querySelectorAll('.shape-size-btn');
+    const btnShapeFill = document.getElementById('btn-shape-fill');
+    const brushMiniDot = document.getElementById('brush-mini-dot');
+    const brushWidthBadge = document.getElementById('brush-width-badge');
     const toastEl = document.getElementById('toast');
     const toastMsgEl = document.getElementById('toast-msg');
+    const syncUserIdEl = document.getElementById('sync-user-id');
+    const syncModeLabelEl = document.getElementById('sync-mode-label');
+    const autosaveDotEl = document.getElementById('autosave-dot');
+    const autosaveStatusTextEl = document.getElementById('autosave-status-text');
+    const currentNoteNameLabelEl = document.getElementById('current-note-name-label');
 
+    // =========================================================================
+    // 2. 共用工具函式
+    // =========================================================================
     let toastTimer = null;
     function showToast(message, duration = 2600) {
       if (!toastEl || !toastMsgEl) return;
       toastMsgEl.textContent = message;
       toastEl.classList.remove('opacity-0', 'translate-y-3');
       toastEl.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(toastTimer);
+      if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toastEl.classList.remove('opacity-100', 'translate-y-0');
         toastEl.classList.add('opacity-0', 'translate-y-3');
       }, duration);
     }
 
-    // =========================================================================
-    // 2. Fabric.js 畫布初始化與視窗自適應
-    // =========================================================================
-    const canvas = new fabric.Canvas('whiteboard', {
-      isDrawingMode: true,
-      backgroundColor: 'transparent',
-      selectionColor: 'rgba(59, 130, 246, 0.12)',
-      selectionBorderColor: '#3b82f6',
-      selectionLineWidth: 1.5,
-      preserveObjectStacking: true
-    });
-
-    fabric.Object.prototype.set({
-      transparentCorners: false,
-      cornerColor: '#ffffff',
-      cornerStrokeColor: '#2563eb',
-      borderColor: '#2563eb',
-      cornerStyle: 'circle',
-      cornerSize: 12,
-      padding: 6,
-      borderScaleFactor: 2
-    });
-
-    function resizeCanvas() {
-      canvas.setWidth(boardWrapper.clientWidth || window.innerWidth);
-      canvas.setHeight(boardWrapper.clientHeight || window.innerHeight);
-      canvas.calcOffset();
-      canvas.renderAll();
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
-    // =========================================================================
-    // 2.5 雲端即時同步與本機資料庫雙重備援設定
-    // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'blackbear-math-whiteboard';
-    const deviceSessionId = `dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let isCloudConnected = false;
-    let cachedNotes = [];
-    let cachedRevisions = [];
-    const memoryPagesMap = new Map();
-    let autoSaveTimer = null;
-    let lastSavedPageHash = '';
-    let lastRevisionSavedAt = 0;
-    let unsubscribeCurrentPage = null;
-    let unsubscribeNotes = null;
-    let unsubscribeRevisions = null;
-    let pendingDeleteNoteId = null;
-
-    const currentNoteNameLabel = document.getElementById('current-note-name-label');
-    const autosaveDot = document.getElementById('autosave-dot');
-    const autosaveStatusText = document.getElementById('autosave-status-text');
-    const syncUserIdEl = document.getElementById('sync-user-id');
-    const syncModeLabelEl = document.getElementById('sync-mode-label');
-
-    // 本機 IndexedDB 備援儲存（當雲端無法連線或單機開啟網頁時，仍可完整自動存檔與還原；若 IndexedDB 受限則自動降級至 localStorage）
-    const LOCAL_DB_NAME = 'BlackBearMathWhiteboardDB_v2';
-    const LOCAL_DB_VERSION = 1;
-    const LS_PREFIX = 'bbmw_v2_';
-    let localDbPromise = null;
-
-    function withTimeout(promise, ms = 2500) {
-      return Promise.race([
-        promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
-      ]);
-    }
-
-    function lsKey(storeName, key) {
-      return `${LS_PREFIX}${storeName}__${key}`;
-    }
-
-    function openLocalDB() {
-      if (localDbPromise) return localDbPromise;
-      localDbPromise = new Promise((resolve) => {
-        try {
-          if (typeof indexedDB === 'undefined') {
-            resolve(null);
-            return;
-          }
-          const req = indexedDB.open(LOCAL_DB_NAME, LOCAL_DB_VERSION);
-          req.onupgradeneeded = (e) => {
-            const idb = e.target.result;
-            ['notes', 'note_pages', 'note_revisions', 'app_state'].forEach((storeName) => {
-              if (!idb.objectStoreNames.contains(storeName)) {
-                idb.createObjectStore(storeName, { keyPath: 'id' });
-              }
-            });
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => resolve(null);
-        } catch {
-          resolve(null);
-        }
-      });
-      return localDbPromise;
-    }
-
-    async function localPut(storeName, record) {
-      let savedInIdb = false;
-      try {
-        const idb = await openLocalDB();
-        if (idb) {
-          savedInIdb = await new Promise((resolve) => {
-            const tx = idb.transaction(storeName, 'readwrite');
-            tx.objectStore(storeName).put(record);
-            tx.oncomplete = () => resolve(true);
-            tx.onerror = () => resolve(false);
-          });
-        }
-      } catch {
-        savedInIdb = false;
-      }
-      // 若 IndexedDB 不可用，降級使用 localStorage 備援
-      if (!savedInIdb && record && record.id) {
-        try {
-          localStorage.setItem(lsKey(storeName, record.id), JSON.stringify(record));
-        } catch {
-          // 忽略空間不足或無痕模式限制
-        }
-      }
-    }
-
-    async function localGet(storeName, key) {
-      try {
-        const idb = await openLocalDB();
-        if (idb) {
-          const result = await new Promise((resolve) => {
-            const tx = idb.transaction(storeName, 'readonly');
-            const req = tx.objectStore(storeName).get(key);
-            req.onsuccess = () => resolve(req.result || null);
-            req.onerror = () => resolve(null);
-          });
-          if (result) return result;
-        }
-      } catch {
-        // 繼續嘗試 localStorage
-      }
-      try {
-        const raw = localStorage.getItem(lsKey(storeName, key));
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    }
-
-    async function localGetAll(storeName) {
-      try {
-        const idb = await openLocalDB();
-        if (idb) {
-          const items = await new Promise((resolve) => {
-            const tx = idb.transaction(storeName, 'readonly');
-            const req = tx.objectStore(storeName).getAll();
-            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
-            req.onerror = () => resolve([]);
-          });
-          if (items.length > 0) return items;
-        }
-      } catch {
-        // 繼續嘗試 localStorage
-      }
-      const fallbackItems = [];
-      try {
-        const prefix = `${LS_PREFIX}${storeName}__`;
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith(prefix)) {
-            const raw = localStorage.getItem(k);
-            if (raw) fallbackItems.push(JSON.parse(raw));
-          }
-        }
-      } catch {
-        // 忽略錯誤
-      }
-      return fallbackItems;
-    }
-
-    async function localDelete(storeName, key) {
-      try {
-        const idb = await openLocalDB();
-        if (idb) {
-          await new Promise((resolve) => {
-            const tx = idb.transaction(storeName, 'readwrite');
-            tx.objectStore(storeName).delete(key);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => resolve();
-          });
-        }
-      } catch {
-        // 忽略錯誤
-      }
-      try {
-        localStorage.removeItem(lsKey(storeName, key));
-      } catch {
-        // 忽略錯誤
-      }
-    }
-
-    // 取得本地日期字串作為預設檔名 (例如：2026-12-18)
     function getTodayDateName() {
       const now = new Date();
       const y = now.getFullYear();
@@ -1017,387 +827,513 @@
       return `${y}-${m}-${d}`;
     }
 
-    // 格式化時間顯示 (例如：2026-12-18 15:20:08)
     function formatDateTime(ts, withSeconds = false) {
-      const d = new Date(ts);
-      const yyyy = d.getFullYear();
+      const d = new Date(ts || Date.now());
       const mm = String(d.getMonth() + 1).padStart(2, '0');
       const dd = String(d.getDate()).padStart(2, '0');
       const hh = String(d.getHours()).padStart(2, '0');
       const min = String(d.getMinutes()).padStart(2, '0');
-      if (!withSeconds) return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
-      const sec = String(d.getSeconds()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd} ${hh}:${min}:${sec}`;
-    }
-
-    function updateSyncModeUI() {
-      if (!syncModeLabelEl) return;
-      if (isCloudConnected) {
-        syncModeLabelEl.textContent = '雲端即時同步中';
-        syncModeLabelEl.className = 'text-emerald-600 font-medium shrink-0';
-      } else {
-        syncModeLabelEl.textContent = '本機自動存檔中（離線模式）';
-        syncModeLabelEl.className = 'text-amber-600 font-medium shrink-0';
-        if (syncUserIdEl) syncUserIdEl.textContent = '本機瀏覽器';
+      if (withSeconds) {
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        return `${mm}/${dd} ${hh}:${min}:${ss}`;
       }
+      return `${mm}/${dd} ${hh}:${min}`;
     }
 
-    function updateAutoSaveBadge(status, customText = '') {
-      currentNoteNameLabel.textContent = state.currentNoteName || getTodayDateName();
-      if (status === 'saving') {
-        autosaveDot.classList.remove('bg-emerald-500', 'bg-rose-500');
-        autosaveDot.classList.add('bg-amber-400');
-        autosaveStatusText.textContent = customText || (isCloudConnected ? '同步中...' : '存檔中...');
-      } else if (status === 'error') {
-        autosaveDot.classList.remove('bg-emerald-500', 'bg-amber-400');
-        autosaveDot.classList.add('bg-rose-500');
-        autosaveStatusText.textContent = customText || '存檔異常';
-      } else {
-        autosaveDot.classList.remove('bg-amber-400', 'bg-rose-500');
-        autosaveDot.classList.add('bg-emerald-500');
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        const defaultLabel = isCloudConnected ? `已雲端同步 ${hh}:${mm}` : `已自動存檔 ${hh}:${mm}`;
-        autosaveStatusText.textContent = customText || defaultLabel;
-      }
-    }
-
-    // 公開跨裝置資料路徑（確保電腦 A 與電腦 B 開啟網頁時共享相同筆記與畫面）
-    function getPublicCollection(name) {
-      return collection(db, 'artifacts', appId, 'public', 'data', name);
-    }
-
-    function getPublicDoc(name, id) {
-      return doc(db, 'artifacts', appId, 'public', 'data', name, id);
-    }
-
-    async function initCloudAuth() {
-      if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-        throw new Error('缺少雲端設定');
-      }
-      const firebaseConfig = typeof __firebase_config === 'string'
-        ? JSON.parse(__firebase_config)
-        : __firebase_config;
-
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-      auth = getAuth(app);
-
-      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-        try {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          currentUser = cred.user;
-        } catch (tokenErr) {
-          console.warn('自訂權杖登入失敗，改用匿名登入:', tokenErr);
-          const cred = await signInAnonymously(auth);
-          currentUser = cred.user;
-        }
-      } else {
-        const cred = await signInAnonymously(auth);
-        currentUser = cred.user;
-      }
-
-      isCloudConnected = Boolean(db && currentUser);
-      if (currentUser && syncUserIdEl) {
-        syncUserIdEl.textContent = currentUser.uid;
-      }
-      updateSyncModeUI();
-      return currentUser;
-    }
-
-    // 簡易字串雜湊，用來判斷內容是否真正變動
     function quickHash(str) {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = ((hash << 5) - hash) + str.charCodeAt(i);
-        hash |= 0;
+      const input = String(str || '');
+      let h = 2166136261;
+      for (let i = 0; i < input.length; i++) {
+        h ^= input.charCodeAt(i);
+        h = Math.imul(h, 16777619);
       }
-      return `${str.length}_${hash}`;
+      return `${input.length}_${(h >>> 0).toString(16)}`;
     }
 
-    // 安全載入畫布 JSON（避免解析異常導致 isRestoring 永遠卡住）
-    function safeLoadCanvasJson(rawJson, onComplete) {
-      const emptyFallback = JSON.stringify({ version: fabric.version, objects: [] });
-      let validJson = rawJson;
+    function withTimeout(promise, ms = 2500) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+      ]);
+    }
+
+    function hexToSoftRgba(hex, alpha = 0.16) {
+      const clean = String(hex || '#2563eb').replace('#', '');
+      if (clean.length !== 6) return `rgba(37, 99, 235, ${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function summarizeCanvasObjects(jsonStr) {
       try {
-        if (!validJson || typeof validJson !== 'string') {
-          validJson = emptyFallback;
-        } else {
-          JSON.parse(validJson);
-        }
-      } catch {
-        validJson = emptyFallback;
-      }
-
-      state.isRestoring = true;
-      canvas.discardActiveObject();
-      try {
-        canvas.loadFromJSON(validJson, () => {
-          canvas.renderAll();
-          state.isRestoring = false;
-          applyCanvasInteractivity();
-          updateHistoryButtons();
-          updateSelectionSubbar();
-          if (typeof onComplete === 'function') onComplete();
-        });
-      } catch (err) {
-        console.error('載入畫布內容失敗:', err);
-        canvas.clear();
-        canvas.setBackgroundColor('transparent', canvas.renderAll.bind(canvas));
-        state.isRestoring = false;
-        applyCanvasInteractivity();
-        updateHistoryButtons();
-        updateSelectionSubbar();
-        if (typeof onComplete === 'function') onComplete();
-      }
-    }
-
-    // 更新記憶體中的筆記清單與編輯紀錄清單
-    function upsertCachedNote(noteMeta) {
-      const idx = cachedNotes.findIndex((n) => n.id === noteMeta.id);
-      if (idx >= 0) cachedNotes[idx] = noteMeta;
-      else cachedNotes.push(noteMeta);
-      cachedNotes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    }
-
-    function upsertCachedRevision(revRecord) {
-      const idx = cachedRevisions.findIndex((r) => r.id === revRecord.id);
-      if (idx >= 0) cachedRevisions[idx] = revRecord;
-      else cachedRevisions.unshift(revRecord);
-      cachedRevisions.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-      if (cachedRevisions.length > 80) {
-        cachedRevisions = cachedRevisions.slice(0, 80);
-      }
-    }
-
-    // 監聽目前頁面的即時變更（當電腦 A 貼圖或電腦 B 寫字時，另一台裝置自動更新）
-    function subscribeToActivePage(pageId) {
-      if (unsubscribeCurrentPage) {
-        unsubscribeCurrentPage();
-        unsubscribeCurrentPage = null;
-      }
-      if (!isCloudConnected || !db || !currentUser || !pageId) return;
-
-      unsubscribeCurrentPage = onSnapshot(
-        getPublicDoc('note_pages', pageId),
-        (snap) => {
-          if (!snap.exists()) return;
-          const data = snap.data();
-          memoryPagesMap.set(pageId, data);
-          localPut('note_pages', data);
-
-          // 略過本裝置剛剛自己寫入的更新
-          if (data.updatedBySession === deviceSessionId) return;
-          // 正在畫線或復原時不強行覆蓋
-          if (state.isRestoring || isErasing) return;
-
-          const page = getCurrentPage();
-          if (!page || page.id !== pageId) return;
-
-          const incomingJson = data.canvasJson || JSON.stringify({ version: fabric.version, objects: [] });
-          const incomingHash = quickHash(`${data.bgIndex || 0}|${incomingJson}`);
-          if (incomingHash === lastSavedPageHash) return;
-
-          lastSavedPageHash = incomingHash;
-          page.bgIndex = typeof data.bgIndex === 'number' ? data.bgIndex : 0;
-          page.history = [incomingJson];
-          page.historyIndex = 0;
-          page.isLoaded = true;
-          applyBackgroundMode(page.bgIndex);
-
-          safeLoadCanvasJson(incomingJson, () => {
-            updateAutoSaveBadge('saved', '已從其他裝置同步');
-            showToast('已自動同步來自其他裝置的最新畫面');
-          });
-        },
-        (err) => {
-          console.error('監聽頁面即時同步錯誤:', err);
-        }
-      );
-    }
-
-    // 監聽所有筆記與編輯紀錄集合
-    function startCloudListeners() {
-      if (!isCloudConnected || !db || !currentUser) return;
-
-      if (unsubscribeNotes) unsubscribeNotes();
-      unsubscribeNotes = onSnapshot(
-        getPublicCollection('notes'),
-        (snapshot) => {
-          cachedNotes = snapshot.docs.map((d) => d.data());
-          cachedNotes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-
-          // 若目前筆記在其他裝置被新增了頁面或改名，同步頁碼資訊
-          const activeMeta = cachedNotes.find((n) => n.id === state.currentNoteId);
-          if (activeMeta && activeMeta.updatedBySession !== deviceSessionId) {
-            if (activeMeta.name && activeMeta.name !== state.currentNoteName) {
-              state.currentNoteName = activeMeta.name;
-              updateAutoSaveBadge('saved');
-            }
-            if (Array.isArray(activeMeta.pageIds) && activeMeta.pageIds.length > state.pages.length) {
-              const existingIds = new Set(state.pages.map((p) => p.id));
-              activeMeta.pageIds.forEach((pid) => {
-                if (!existingIds.has(pid)) {
-                  state.pages.push(createBlankPage(0, pid, false));
-                }
-              });
-              updatePageControls();
-            }
-          }
-
-          if (!notesModal.classList.contains('hidden')) {
-            renderNotesList();
-          }
-        },
-        (err) => {
-          console.error('監聽筆記清單錯誤:', err);
-        }
-      );
-
-      if (unsubscribeRevisions) unsubscribeRevisions();
-      unsubscribeRevisions = onSnapshot(
-        getPublicCollection('note_revisions'),
-        (snapshot) => {
-          cachedRevisions = snapshot.docs.map((d) => d.data());
-          cachedRevisions.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-          if (!notesModal.classList.contains('hidden')) {
-            renderRevisionsList();
-          }
-        },
-        (err) => {
-          console.error('監聽編輯紀錄錯誤:', err);
-        }
-      );
-    }
-
-    function summarizeCanvasContent(jsonStr) {
-      try {
-        const parsed = JSON.parse(jsonStr);
-        const objs = Array.isArray(parsed.objects) ? parsed.objects : [];
+        const parsed = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+        const objs = Array.isArray(parsed?.objects) ? parsed.objects : [];
+        if (objs.length === 0) return '空白頁面';
         let imgCount = 0;
-        let pathCount = 0;
         let shapeCount = 0;
+        let strokeCount = 0;
         objs.forEach((o) => {
-          if (o.type === 'image' || o.customType === 'questionImage') imgCount++;
+          if (o.customType === 'questionImage' || o.type === 'image') imgCount++;
           else if (o.customType === 'mathShape') shapeCount++;
-          else if (o.type === 'path') pathCount++;
+          else strokeCount++;
         });
-        if (imgCount === 0 && pathCount === 0 && shapeCount === 0) return '空白頁面';
         const parts = [];
-        if (imgCount > 0) parts.push(`${imgCount} 張題目圖片`);
-        if (shapeCount > 0) parts.push(`${shapeCount} 個幾何圖形`);
-        if (pathCount > 0) parts.push(`${pathCount} 筆手寫筆跡`);
-        return parts.join('、');
+        if (imgCount > 0) parts.push(`${imgCount} 張題目圖`);
+        if (shapeCount > 0) parts.push(`${shapeCount} 個圖形`);
+        if (strokeCount > 0) parts.push(`${strokeCount} 筆手寫`);
+        return parts.join('、') || '編輯內容';
       } catch {
         return '編輯紀錄';
       }
     }
 
-    async function fetchPageRecord(pageId) {
-      if (memoryPagesMap.has(pageId)) {
-        return memoryPagesMap.get(pageId);
+    // =========================================================================
+    // 3. Fabric.js 白板畫布初始化與尺寸自適應
+    // =========================================================================
+    const canvas = new fabric.Canvas('whiteboard', {
+      isDrawingMode: true,
+      backgroundColor: 'transparent',
+      selection: false,
+      preserveObjectStacking: true,
+      allowTouchScrolling: false
+    });
+
+    function resizeWhiteboardCanvas() {
+      const w = Math.max(320, boardWrapper.clientWidth || window.innerWidth);
+      const h = Math.max(320, boardWrapper.clientHeight || window.innerHeight);
+      canvas.setWidth(w);
+      canvas.setHeight(h);
+      canvas.requestRenderAll();
+    }
+
+    resizeWhiteboardCanvas();
+    window.addEventListener('resize', resizeWhiteboardCanvas);
+
+    // 確保還原物件時維持目前的選取工具狀態與鎖定屬性
+    function applySelectableByTool() {
+      const isSelect = state.tool === 'select';
+      canvas.getObjects().forEach((obj) => {
+        const isLocked = Boolean(obj.lockMovementX && obj.lockMovementY);
+        obj.set({
+          selectable: isSelect,
+          evented: isSelect,
+          hasControls: isSelect && !isLocked
+        });
+      });
+    }
+
+    function safeLoadCanvasJson(jsonStr, onDone) {
+      state.isRestoring = true;
+      try {
+        const parsed = typeof jsonStr === 'string'
+          ? JSON.parse(jsonStr || '{"objects":[]}')
+          : (jsonStr || { objects: [] });
+        canvas.discardActiveObject();
+        canvas.loadFromJSON(parsed, () => {
+          canvas.setBackgroundColor('transparent', () => {
+            applySelectableByTool();
+            canvas.requestRenderAll();
+            state.isRestoring = false;
+            updateHistoryButtons();
+            updateSelectionSubbar();
+            if (typeof onDone === 'function') onDone();
+          });
+        });
+      } catch (err) {
+        console.warn('還原畫布內容失敗，改以空白畫布繼續:', err);
+        canvas.clear();
+        canvas.setBackgroundColor('transparent', () => {
+          canvas.requestRenderAll();
+          state.isRestoring = false;
+          updateHistoryButtons();
+          updateSelectionSubbar();
+          if (typeof onDone === 'function') onDone();
+        });
       }
-      if (isCloudConnected && db && currentUser) {
+    }
+
+    // =========================================================================
+    // 4. 跨裝置雲端同步（Firebase）＋ 本機雙重自動存檔備援（IndexedDB / localStorage）
+    // =========================================================================
+    const LOCAL_DB_NAME = 'blackbear_math_whiteboard_db';
+    const LOCAL_DB_VERSION = 1;
+    const LOCAL_STORES = ['notes', 'note_pages', 'note_revisions', 'app_state'];
+    const LS_PREFIX = 'blackbear_wb_fallback_';
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'blackbear-math-board';
+    const deviceSessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isCloudConnected = false;
+    let localDbPromise = null;
+
+    let cachedNotes = [];
+    let cachedRevisions = [];
+    const memoryPagesMap = new Map();
+    let pendingDeleteNoteId = null;
+    let lastSavedPageHash = '';
+    let activePageUnsubscribe = null;
+    let notesUnsubscribe = null;
+    let revisionsUnsubscribe = null;
+
+    function openLocalDb() {
+      if (localDbPromise) return localDbPromise;
+      localDbPromise = new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
         try {
-          const snap = await withTimeout(getDoc(getPublicDoc('note_pages', pageId)), 2500);
-          if (snap.exists()) {
-            const pData = snap.data();
-            memoryPagesMap.set(pageId, pData);
-            localPut('note_pages', pData);
-            return pData;
-          }
+          const req = indexedDB.open(LOCAL_DB_NAME, LOCAL_DB_VERSION);
+          req.onupgradeneeded = () => {
+            const idb = req.result;
+            LOCAL_STORES.forEach((storeName) => {
+              if (!idb.objectStoreNames.contains(storeName)) {
+                idb.createObjectStore(storeName, { keyPath: 'id' });
+              }
+            });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
         } catch (err) {
-          console.warn('讀取雲端頁面失敗或逾時，改查本機備援:', err);
+          reject(err);
+        }
+      });
+      return localDbPromise;
+    }
+
+    function readLsFallbackMap(storeName) {
+      try {
+        const raw = localStorage.getItem(`${LS_PREFIX}${storeName}`);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function writeLsFallbackMap(storeName, mapObj) {
+      try {
+        localStorage.setItem(`${LS_PREFIX}${storeName}`, JSON.stringify(mapObj));
+      } catch {
+        // 忽略 localStorage 容量限制，維持記憶體暫存
+      }
+    }
+
+    async function localPut(storeName, record) {
+      if (!record || !record.id) return;
+      try {
+        const idb = await openLocalDb();
+        await new Promise((resolve, reject) => {
+          const tx = idb.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {
+        const mapObj = readLsFallbackMap(storeName);
+        mapObj[record.id] = record;
+        writeLsFallbackMap(storeName, mapObj);
+      }
+    }
+
+    async function localGet(storeName, id) {
+      try {
+        const idb = await openLocalDb();
+        return await new Promise((resolve, reject) => {
+          const tx = idb.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        const mapObj = readLsFallbackMap(storeName);
+        return mapObj[id] || null;
+      }
+    }
+
+    async function localGetAll(storeName) {
+      try {
+        const idb = await openLocalDb();
+        return await new Promise((resolve, reject) => {
+          const tx = idb.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        const mapObj = readLsFallbackMap(storeName);
+        return Object.values(mapObj);
+      }
+    }
+
+    async function localDelete(storeName, id) {
+      try {
+        const idb = await openLocalDb();
+        await new Promise((resolve, reject) => {
+          const tx = idb.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {
+        const mapObj = readLsFallbackMap(storeName);
+        delete mapObj[id];
+        writeLsFallbackMap(storeName, mapObj);
+      }
+    }
+
+    function getPublicCollection(colName) {
+      return collection(db, 'artifacts', appId, 'public', 'data', colName);
+    }
+
+    function getPublicDoc(colName, docId) {
+      return doc(db, 'artifacts', appId, 'public', 'data', colName, docId);
+    }
+
+    function updateSyncModeUI() {
+      if (syncUserIdEl) {
+        syncUserIdEl.textContent = currentUser
+          ? currentUser.uid.slice(0, 12)
+          : `本機_${deviceSessionId.slice(-6)}`;
+      }
+      if (syncModeLabelEl) {
+        if (isCloudConnected) {
+          syncModeLabelEl.textContent = '雲端即時同步中';
+          syncModeLabelEl.className = 'text-emerald-600 font-medium shrink-0';
+        } else {
+          syncModeLabelEl.textContent = '本機自動備份模式';
+          syncModeLabelEl.className = 'text-amber-600 font-medium shrink-0';
         }
       }
+    }
+
+    function updateAutoSaveBadge(status, customText) {
+      if (currentNoteNameLabelEl) {
+        currentNoteNameLabelEl.textContent = state.currentNoteName || getTodayDateName();
+      }
+      if (!autosaveDotEl || !autosaveStatusTextEl) return;
+      if (status === 'saving') {
+        autosaveDotEl.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+        autosaveStatusTextEl.textContent = customText || '自動存檔中...';
+      } else if (status === 'error') {
+        autosaveDotEl.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
+        autosaveStatusTextEl.textContent = customText || '存檔異常';
+      } else {
+        autosaveDotEl.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+        autosaveStatusTextEl.textContent = customText || (isCloudConnected ? '已雲端同步' : '已自動存檔');
+      }
+    }
+
+    function upsertCachedNote(noteMeta) {
+      if (!noteMeta || !noteMeta.id) return;
+      const idx = cachedNotes.findIndex((n) => n.id === noteMeta.id);
+      if (idx >= 0) cachedNotes[idx] = { ...cachedNotes[idx], ...noteMeta };
+      else cachedNotes.unshift(noteMeta);
+      cachedNotes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    }
+
+    async function initCloudAuth() {
+      if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        isCloudConnected = false;
+        updateSyncModeUI();
+        return;
+      }
+      const config = typeof __firebase_config === 'string'
+        ? JSON.parse(__firebase_config)
+        : __firebase_config;
+      const app = initializeApp(config);
+      auth = getAuth(app);
+      db = getFirestore(app);
+
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+        currentUser = cred.user;
+      } else {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+      }
+      isCloudConnected = Boolean(currentUser && db);
+      updateSyncModeUI();
+    }
+
+    function startCloudListeners() {
+      if (!isCloudConnected || !db || !currentUser) return;
+      try {
+        if (notesUnsubscribe) notesUnsubscribe();
+        notesUnsubscribe = onSnapshot(getPublicCollection('notes'), (snap) => {
+          snap.docs.forEach((d) => {
+            const data = d.data();
+            if (data && data.id) {
+              upsertCachedNote(data);
+              localPut('notes', data);
+            }
+          });
+          if (!notesModal.classList.contains('hidden')) {
+            renderNotesList();
+          }
+        }, () => {
+          isCloudConnected = false;
+          updateSyncModeUI();
+        });
+
+        if (revisionsUnsubscribe) revisionsUnsubscribe();
+        revisionsUnsubscribe = onSnapshot(getPublicCollection('note_revisions'), (snap) => {
+          const list = snap.docs.map((d) => d.data()).filter(Boolean);
+          if (list.length > 0) {
+            const byId = new Map(cachedRevisions.map((r) => [r.id, r]));
+            list.forEach((r) => {
+              if (r && r.id) byId.set(r.id, r);
+            });
+            cachedRevisions = Array.from(byId.values())
+              .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))
+              .slice(0, 120);
+            if (!notesModal.classList.contains('hidden') && !panelRevisionsList.classList.contains('hidden')) {
+              renderRevisionsList();
+            }
+          }
+        }, () => {});
+      } catch (err) {
+        console.warn('雲端監聽建立失敗，改用本機備份:', err);
+      }
+    }
+
+    async function fetchPageRecord(pageId) {
+      if (!pageId) return null;
+      const mem = memoryPagesMap.get(pageId);
+      if (mem) return mem;
+
+      if (isCloudConnected && db && currentUser) {
+        try {
+          const snap = await withTimeout(getDoc(getPublicDoc('note_pages', pageId)), 2000);
+          if (snap.exists()) {
+            const remoteData = snap.data();
+            memoryPagesMap.set(pageId, remoteData);
+            localPut('note_pages', remoteData);
+            return remoteData;
+          }
+        } catch {
+          // 逾時或離線時自動讀取本機備份
+        }
+      }
+
       const localRec = await localGet('note_pages', pageId);
       if (localRec) {
         memoryPagesMap.set(pageId, localRec);
-        return localRec;
       }
-      return null;
+      return localRec;
     }
 
-    async function saveCurrentNoteNow(options = {}) {
-      const { recordRevision = false, forceMetaOnly = false, forceRevision = false } = options;
-      if (!state.currentNoteId || state.pages.length === 0) return;
+    function subscribeToActivePage(pageId) {
+      if (activePageUnsubscribe) {
+        activePageUnsubscribe();
+        activePageUnsubscribe = null;
+      }
+      if (!isCloudConnected || !db || !currentUser || !pageId) return;
 
-      clearTimeout(autoSaveTimer);
+      activePageUnsubscribe = onSnapshot(getPublicDoc('note_pages', pageId), (snap) => {
+        if (!snap.exists()) return;
+        const remote = snap.data();
+        if (!remote || remote.updatedBySession === deviceSessionId) return;
+        const curPage = getCurrentPage();
+        if (!curPage || curPage.id !== pageId || state.isRestoring) return;
 
+        const nextBg = typeof remote.bgIndex === 'number' ? remote.bgIndex : 0;
+        const nextJson = remote.canvasJson || JSON.stringify({ version: fabric.version, objects: [] });
+        const remoteHash = quickHash(`${nextBg}|${nextJson}`);
+        if (remoteHash === lastSavedPageHash) return;
+
+        memoryPagesMap.set(pageId, remote);
+        localPut('note_pages', remote);
+        curPage.bgIndex = nextBg;
+        curPage.history = [nextJson];
+        curPage.historyIndex = 0;
+        lastSavedPageHash = remoteHash;
+        applyBackgroundMode(nextBg);
+        safeLoadCanvasJson(nextJson);
+      }, () => {});
+    }
+
+    let autoSaveTimer = null;
+    let pendingRevisionFlag = false;
+
+    function scheduleAutoSave(recordRevision = false) {
+      if (state.isRestoring || !state.currentNoteId) return;
+      pendingRevisionFlag = pendingRevisionFlag || Boolean(recordRevision);
+      updateAutoSaveBadge('saving');
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => {
+        const shouldRecord = pendingRevisionFlag;
+        pendingRevisionFlag = false;
+        saveCurrentNoteNow({ recordRevision: shouldRecord });
+      }, 650);
+    }
+
+    async function saveCurrentNoteNow({ recordRevision = false, forceRevision = false, forceMetaOnly = false } = {}) {
+      if (!state.currentNoteId) return;
+      if (autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = null;
+      }
       try {
         const now = Date.now();
-        const page = getCurrentPage();
-        const pageIds = state.pages.map((p) => p.id);
-        let cloudError = null;
+        const curPage = getCurrentPage();
+        if (currentNoteNameLabelEl) {
+          currentNoteNameLabelEl.textContent = state.currentNoteName || getTodayDateName();
+        }
 
-        if (!forceMetaOnly && page) {
-          const canvasJson = !state.isRestoring
-            ? JSON.stringify(canvas.toJSON(SERIALIZE_PROPS))
-            : (page.history[page.historyIndex] || JSON.stringify({ version: fabric.version, objects: [] }));
-
-          const currentHash = quickHash(`${page.bgIndex || 0}|${canvasJson}`);
-          const contentChanged = currentHash !== lastSavedPageHash;
-          lastSavedPageHash = currentHash;
-
-          const pageRecord = {
-            id: page.id,
+        if (!forceMetaOnly && curPage && !state.isRestoring) {
+          const canvasJson = JSON.stringify(canvas.toJSON(SERIALIZE_PROPS));
+          curPage.history[curPage.historyIndex] = canvasJson;
+          const curHash = quickHash(`${curPage.bgIndex || 0}|${canvasJson}`);
+          const pageRec = {
+            id: curPage.id,
             noteId: state.currentNoteId,
-            bgIndex: page.bgIndex || 0,
+            bgIndex: curPage.bgIndex || 0,
             canvasJson,
             updatedAt: now,
             updatedBySession: deviceSessionId
           };
 
-          // 同步更新記憶體與本機備援
-          memoryPagesMap.set(page.id, pageRecord);
-          await localPut('note_pages', pageRecord);
+          memoryPagesMap.set(curPage.id, pageRec);
+          await localPut('note_pages', pageRec);
+          if (isCloudConnected && db && currentUser && canvasJson.length <= 920000) {
+            setDoc(getPublicDoc('note_pages', curPage.id), pageRec).catch(() => {});
+          }
 
-          // 保留每次編輯與備份紀錄（內容有變動或手動點擊備份時自動紀錄）
-          if (forceRevision || (contentChanged && (recordRevision || now - lastRevisionSavedAt > 1800))) {
-            lastRevisionSavedAt = now;
-            const revId = `rev_${now}_${Math.random().toString(36).slice(2, 6)}`;
-            const revRecord = {
-              id: revId,
+          if ((recordRevision && curHash !== lastSavedPageHash) || forceRevision) {
+            const revRec = {
+              id: `rev_${now}_${Math.random().toString(36).slice(2, 6)}`,
               noteId: state.currentNoteId,
-              noteName: state.currentNoteName || getTodayDateName(),
-              pageId: page.id,
+              pageId: curPage.id,
               pageNumber: state.currentPageIndex + 1,
-              bgIndex: page.bgIndex || 0,
+              bgIndex: curPage.bgIndex || 0,
               canvasJson,
-              summary: summarizeCanvasContent(canvasJson),
+              summary: summarizeCanvasObjects(canvasJson),
               savedAt: now,
-              savedBy: currentUser?.uid || 'local'
+              updatedBySession: deviceSessionId
             };
-            upsertCachedRevision(revRecord);
-            await localPut('note_revisions', revRecord);
+            cachedRevisions.unshift(revRec);
+            if (cachedRevisions.length > 120) {
+              const dropped = cachedRevisions.slice(120);
+              cachedRevisions = cachedRevisions.slice(0, 120);
+              dropped.forEach((d) => localDelete('note_revisions', d.id));
+            }
+            await localPut('note_revisions', revRec);
             if (isCloudConnected && db && currentUser && canvasJson.length <= 920000) {
-              setDoc(getPublicDoc('note_revisions', revId), revRecord).catch((e) => {
-                console.warn('雲端儲存歷史版本失敗:', e);
-              });
+              setDoc(getPublicDoc('note_revisions', revRec.id), revRec).catch(() => {});
             }
           }
-
-          // 若已連線雲端則寫入雲端（加上逾時保護，避免卡住本機操作）
-          if (isCloudConnected && db && currentUser) {
-            if (canvasJson.length > 920000) {
-              cloudError = '本頁圖片過大（已存於本機）';
-              showToast('本頁圖片過大，已先存於本機，建議新增一頁來貼下一題！');
-            } else {
-              try {
-                await withTimeout(setDoc(getPublicDoc('note_pages', page.id), pageRecord), 3000);
-              } catch (e) {
-                console.error('雲端儲存頁面失敗:', e);
-                cloudError = '已存於本機（雲端同步逾時）';
-              }
-            }
-          }
+          lastSavedPageHash = curHash;
         }
 
-        // 更新筆記中繼資料
+        const pageIds = state.pages.map((p) => p.id);
         const noteMeta = {
           id: state.currentNoteId,
-          name: (state.currentNoteName || getTodayDateName()).trim() || getTodayDateName(),
+          name: state.currentNoteName || getTodayDateName(),
           updatedAt: now,
           currentPageIndex: state.currentPageIndex,
           pageIds,
@@ -1417,146 +1353,50 @@
         await localPut('app_state', globalState);
 
         if (isCloudConnected && db && currentUser) {
-          try {
-            await withTimeout(setDoc(getPublicDoc('notes', state.currentNoteId), noteMeta), 3000);
-            await withTimeout(setDoc(getPublicDoc('app_state', 'global'), globalState), 3000);
-          } catch (e) {
-            console.error('雲端儲存筆記資訊失敗:', e);
-            cloudError = cloudError || '已存於本機（雲端同步逾時）';
-          }
+          setDoc(getPublicDoc('notes', noteMeta.id), noteMeta).catch(() => {});
+          setDoc(getPublicDoc('app_state', 'global'), globalState).catch(() => {});
         }
-
-        if (cloudError) {
-          updateAutoSaveBadge('saved', cloudError);
-        } else {
-          updateAutoSaveBadge('saved');
-        }
+        updateAutoSaveBadge('saved');
       } catch (err) {
         console.error('自動存檔失敗:', err);
-        updateAutoSaveBadge('error');
+        updateAutoSaveBadge('error', '本機存檔受限');
       }
     }
 
-    function scheduleAutoSave(recordRevision = true) {
-      if (!state.currentNoteId || state.isRestoring) return;
-      updateAutoSaveBadge('saving');
-      clearTimeout(autoSaveTimer);
-      autoSaveTimer = setTimeout(() => {
-        saveCurrentNoteNow({ recordRevision });
-      }, 450);
-    }
-
-    // 切換分頁或準備離開網頁時，立即將尚未寫入的變更存檔
+    // 切換分頁或關閉視窗時立即補存目前筆記
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && state.currentNoteId && !state.isRestoring) {
-        saveCurrentNoteNow({ recordRevision: true });
+      if (document.visibilityState === 'hidden' && state.currentNoteId) {
+        saveCurrentNoteNow({ recordRevision: pendingRevisionFlag });
       }
     });
-    window.addEventListener('pagehide', () => {
-      if (state.currentNoteId && !state.isRestoring) {
-        saveCurrentNoteNow({ recordRevision: true });
+    window.addEventListener('beforeunload', () => {
+      if (state.currentNoteId) {
+        saveCurrentNoteNow({ recordRevision: pendingRevisionFlag });
       }
     });
 
     // =========================================================================
-    // 5. 繪圖與選取工具切換、筆刷與圖形次工具列
+    // 5. 繪圖工具、筆刷色票、圖形設定列與浮動畫筆設定條
     // =========================================================================
-    const toolBtns = document.querySelectorAll('.tool-btn');
-    const sizeBtns = document.querySelectorAll('.size-btn');
-    const shapeTypeBtns = document.querySelectorAll('.shape-type-btn');
-    const shapeSizeBtns = document.querySelectorAll('.shape-size-btn');
-    const btnShapeFill = document.getElementById('btn-shape-fill');
-
-    function hexToSoftRgba(hex, alpha = 0.16) {
-      const clean = hex.replace('#', '');
-      const num = parseInt(clean, 16);
-      const r = (num >> 16) & 255;
-      const g = (num >> 8) & 255;
-      const b = num & 255;
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
-
-    function renderShapeControls() {
-      shapeTypeBtns.forEach((btn) => {
-        const isActive = btn.dataset.shape === state.shapeType;
-        btn.className = `shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
-          isActive
-            ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
-            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-        }`;
-      });
-
-      shapeColorSwatchesEl.innerHTML = '';
-      PEN_COLORS.forEach((c) => {
-        const btn = document.createElement('button');
-        const isActive = state.shapeColor === c.value;
-        btn.title = c.name;
-        btn.className = `w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${
-          isActive ? 'scale-110 border-blue-500 ring-2 ring-blue-200' : 'border-slate-200 hover:scale-105'
-        }`;
-        btn.style.backgroundColor = c.value;
-        btn.addEventListener('click', () => {
-          state.shapeColor = c.value;
-          renderShapeControls();
-        });
-        shapeColorSwatchesEl.appendChild(btn);
-      });
-
-      shapeSizeBtns.forEach((btn) => {
-        const isActive = btn.dataset.shapeSize === state.shapeSize;
-        btn.className = `shape-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
-          isActive
-            ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
-            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-        }`;
-      });
-
-      btnShapeFill.textContent = state.shapeFilled ? '半透明填色' : '空心';
-      btnShapeFill.className = `px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
-        state.shapeFilled
-          ? 'bg-blue-50 text-blue-700 border-blue-300'
-          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-      }`;
-    }
-
-    shapeTypeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.shapeType = btn.dataset.shape;
-        renderShapeControls();
-      });
-    });
-
-    shapeSizeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.shapeSize = btn.dataset.shapeSize;
-        renderShapeControls();
-      });
-    });
-
-    btnShapeFill.addEventListener('click', () => {
-      state.shapeFilled = !state.shapeFilled;
-      renderShapeControls();
-    });
-
     function renderColorSwatches() {
-      const palette = state.tool === 'highlighter' ? HIGHLIGHTER_COLORS : PEN_COLORS;
-      const activeVal = state.tool === 'highlighter' ? state.highlighterColor : state.penColor;
+      if (!colorSwatchesEl) return;
       colorSwatchesEl.innerHTML = '';
+      const isHighlighter = state.tool === 'highlighter';
+      const palette = isHighlighter ? HIGHLIGHTER_COLORS : PEN_COLORS;
+      const currentVal = isHighlighter ? state.highlighterColor : state.penColor;
 
       palette.forEach((c) => {
         const btn = document.createElement('button');
-        const isActive = activeVal === c.value;
+        btn.type = 'button';
         btn.title = c.name;
+        const active = currentVal === c.value;
         btn.className = `w-6 h-6 rounded-full border-2 transition-transform cursor-pointer shrink-0 ${
-          isActive ? 'scale-110 border-blue-500 ring-2 ring-blue-200' : 'border-slate-200 hover:scale-105'
+          active ? 'scale-110 border-blue-600 ring-2 ring-blue-200' : 'border-slate-300/80 hover:scale-105'
         }`;
         btn.style.backgroundColor = c.solid || c.value;
         btn.addEventListener('click', () => {
-          if (state.tool === 'highlighter') {
-            state.highlighterColor = c.value;
-          } else {
-            state.penColor = c.value;
-          }
+          if (isHighlighter) state.highlighterColor = c.value;
+          else state.penColor = c.value;
           applyBrushSettings();
           renderColorSwatches();
         });
@@ -1565,14 +1405,12 @@
     }
 
     function updateSizeButtons() {
-      const activeSize = state.tool === 'highlighter' ? state.highlighterSize : state.penSize;
+      const currentSize = state.tool === 'highlighter' ? state.highlighterSize : state.penSize;
       sizeBtns.forEach((btn) => {
-        const isActive = btn.dataset.size === activeSize;
-        btn.className = `size-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
-          isActive
-            ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
-            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-        }`;
+        const active = btn.dataset.size === currentSize;
+        btn.className = active
+          ? 'size-btn px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-blue-600 text-white border-blue-600'
+          : 'size-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
       });
     }
 
@@ -1580,103 +1418,157 @@
       if (!canvas.freeDrawingBrush) {
         canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
       }
-      const brushMiniDot = document.getElementById('brush-mini-dot');
-      const brushWidthBadge = document.getElementById('brush-width-badge');
+      const isHighlighter = state.tool === 'highlighter';
+      const color = isHighlighter ? state.highlighterColor : state.penColor;
+      const sizeKey = isHighlighter ? state.highlighterSize : state.penSize;
+      const width = BRUSH_SIZES[isHighlighter ? 'highlighter' : 'pen'][sizeKey] || 4.5;
 
-      if (state.tool === 'highlighter') {
-        canvas.freeDrawingBrush.color = state.highlighterColor;
-        canvas.freeDrawingBrush.width = BRUSH_SIZES.highlighter[state.highlighterSize];
-        const found = HIGHLIGHTER_COLORS.find((c) => c.value === state.highlighterColor);
-        if (brushMiniDot) brushMiniDot.style.backgroundColor = found ? found.solid : state.highlighterColor;
-      } else {
-        canvas.freeDrawingBrush.color = state.penColor;
-        canvas.freeDrawingBrush.width = BRUSH_SIZES.pen[state.penSize];
-        if (brushMiniDot) brushMiniDot.style.backgroundColor = state.penColor;
+      canvas.freeDrawingBrush.color = color;
+      canvas.freeDrawingBrush.width = width;
+      canvas.freeDrawingBrush.decimate = isHighlighter ? 4 : 2;
+
+      if (brushMiniDot) {
+        const found = (isHighlighter ? HIGHLIGHTER_COLORS : PEN_COLORS).find((c) => c.value === color);
+        brushMiniDot.style.backgroundColor = found?.solid || color;
       }
       if (brushWidthBadge) {
-        brushWidthBadge.textContent = `${canvas.freeDrawingBrush.width} px`;
+        brushWidthBadge.textContent = `${width} px`;
       }
     }
 
-    function applyCanvasInteractivity() {
-      const isSelect = state.tool === 'select';
-      canvas.selection = isSelect;
-      canvas.forEachObject((obj) => {
-        obj.selectable = isSelect;
-        obj.evented = isSelect;
-      });
-    }
-
-    function setTool(toolName) {
-      state.tool = toolName;
-
-      toolBtns.forEach((btn) => {
-        const isActive = btn.dataset.tool === toolName;
-        btn.className = `tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
-          isActive
-            ? 'bg-blue-600 text-white shadow-sm'
-            : 'text-slate-700 hover:text-slate-900 hover:bg-white/80'
+    function renderShapeColorSwatches() {
+      if (!shapeColorSwatchesEl) return;
+      shapeColorSwatchesEl.innerHTML = '';
+      PEN_COLORS.forEach((c) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = c.name;
+        const active = state.shapeColor === c.value;
+        btn.className = `w-5 h-5 rounded-full border-2 transition-transform cursor-pointer shrink-0 ${
+          active ? 'scale-110 border-blue-600 ring-2 ring-blue-200' : 'border-slate-300/80 hover:scale-105'
         }`;
+        btn.style.backgroundColor = c.value;
+        btn.addEventListener('click', () => {
+          state.shapeColor = c.value;
+          renderShapeColorSwatches();
+        });
+        shapeColorSwatchesEl.appendChild(btn);
       });
-
-      boardWrapper.classList.remove('cursor-eraser');
-
-      if (toolName === 'pen' || toolName === 'highlighter') {
-        canvas.isDrawingMode = true;
-        canvas.discardActiveObject();
-        applyBrushSettings();
-        renderColorSwatches();
-        updateSizeButtons();
-        if (brushSubbarTitle) {
-          brushSubbarTitle.textContent = toolName === 'highlighter' ? '螢光筆設定' : '畫筆設定';
-        }
-        brushSubbar.classList.remove('hidden');
-        shapeSubbar.classList.add('hidden');
-        // 顯示時對齊「選取」按鈕正下方（若使用者已手動拖曳則保留自訂位置）
-        syncBrushPanelLayout();
-        requestAnimationFrame(syncBrushPanelLayout);
-      } else if (toolName === 'shape') {
-        canvas.isDrawingMode = false;
-        canvas.discardActiveObject();
-        brushSubbar.classList.add('hidden');
-        shapeSubbar.classList.remove('hidden');
-        boardWrapper.classList.add('cursor-eraser');
-        renderShapeControls();
-      } else {
-        canvas.isDrawingMode = false;
-        brushSubbar.classList.add('hidden');
-        shapeSubbar.classList.add('hidden');
-        if (toolName === 'eraser') {
-          canvas.discardActiveObject();
-          boardWrapper.classList.add('cursor-eraser');
-        }
-      }
-
-      applyCanvasInteractivity();
-      canvas.requestRenderAll();
-      updateSelectionSubbar();
     }
 
-    // 收合／展開第二層繪圖工具列（需要更大畫面時使用）
-    let isToolbarCollapsed = false;
+    function updateShapeTypeButtons() {
+      shapeTypeBtns.forEach((btn) => {
+        const active = btn.dataset.shape === state.shapeType;
+        btn.className = active
+          ? 'shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-blue-600 text-white border-blue-600'
+          : 'shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+      });
+    }
+
+    function updateShapeSizeButtons() {
+      shapeSizeBtns.forEach((btn) => {
+        const active = btn.dataset.shapeSize === state.shapeSize;
+        btn.className = active
+          ? 'shape-size-btn px-2 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-blue-600 text-white border-blue-600'
+          : 'shape-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+      });
+    }
+
+    function updateShapeFillButton() {
+      if (!btnShapeFill) return;
+      btnShapeFill.textContent = state.shapeFilled ? '半透明填色' : '空心';
+      btnShapeFill.className = state.shapeFilled
+        ? 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-blue-50 text-blue-700 border-blue-300'
+        : 'px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+    }
+
+    shapeTypeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.shapeType = btn.dataset.shape;
+        updateShapeTypeButtons();
+      });
+    });
+
+    shapeSizeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.shapeSize = btn.dataset.shapeSize;
+        updateShapeSizeButtons();
+      });
+    });
+
+    if (btnShapeFill) {
+      btnShapeFill.addEventListener('click', () => {
+        state.shapeFilled = !state.shapeFilled;
+        updateShapeFillButton();
+      });
+    }
+
+    renderShapeColorSwatches();
+    updateShapeTypeButtons();
+    updateShapeSizeButtons();
+    updateShapeFillButton();
+
+    // 切換第二層繪圖工具列展開／收合
     if (btnToggleToolbar && toolbarRow2) {
       btnToggleToolbar.addEventListener('click', () => {
-        isToolbarCollapsed = !isToolbarCollapsed;
-        toolbarRow2.classList.toggle('hidden', isToolbarCollapsed);
-        if (isToolbarCollapsed) {
-          shapeSubbar.classList.add('hidden');
-          btnToggleToolbar.innerHTML = '<i data-lucide="chevron-down" class="w-4 h-4"></i>';
-        } else {
-          if (state.tool === 'shape') shapeSubbar.classList.remove('hidden');
-          btnToggleToolbar.innerHTML = '<i data-lucide="chevron-up" class="w-4 h-4"></i>';
-        }
+        const isHidden = toolbarRow2.classList.toggle('hidden');
+        btnToggleToolbar.innerHTML = isHidden
+          ? '<i id="toolbar-toggle-icon" data-lucide="chevron-down" class="w-4 h-4"></i>'
+          : '<i id="toolbar-toggle-icon" data-lucide="chevron-up" class="w-4 h-4"></i>';
         lucide.createIcons();
         syncBrushPanelLayout();
         requestAnimationFrame(syncBrushPanelLayout);
       });
     }
 
-    // ==================== 浮動畫筆設定條：預設對齊「選取」正下方，保留自由拖曳與單排收合 ====================
+    function setTool(toolName) {
+      state.tool = toolName;
+      toolBtns.forEach((btn) => {
+        const active = btn.dataset.tool === toolName;
+        btn.className = active
+          ? 'tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap bg-blue-600 text-white shadow-2xs'
+          : 'tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap text-slate-700 hover:bg-white/80';
+      });
+
+      const isDrawingTool = toolName === 'pen' || toolName === 'highlighter';
+      canvas.isDrawingMode = isDrawingTool;
+      canvas.selection = toolName === 'select';
+      boardWrapper.classList.toggle('cursor-eraser', toolName === 'eraser');
+
+      if (toolName !== 'select') {
+        canvas.discardActiveObject();
+      }
+      applySelectableByTool();
+
+      if (isDrawingTool) {
+        if (brushSubbarTitle) {
+          brushSubbarTitle.textContent = toolName === 'highlighter' ? '螢光筆設定' : '畫筆設定';
+        }
+        renderColorSwatches();
+        updateSizeButtons();
+        applyBrushSettings();
+        brushSubbar.classList.remove('hidden');
+        shapeSubbar.classList.add('hidden');
+        // 顯示時水平置中於頂部工具列正下方（若使用者已手動拖曳則保留自訂位置）
+        syncBrushPanelLayout();
+        requestAnimationFrame(syncBrushPanelLayout);
+      } else if (toolName === 'shape') {
+        brushSubbar.classList.add('hidden');
+        shapeSubbar.classList.remove('hidden');
+        renderShapeColorSwatches();
+        updateShapeTypeButtons();
+        updateShapeSizeButtons();
+        updateShapeFillButton();
+      } else {
+        brushSubbar.classList.add('hidden');
+        shapeSubbar.classList.add('hidden');
+      }
+
+      updateSelectionSubbar();
+      canvas.requestRenderAll();
+    }
+
+    // ==================== 浮動畫筆設定條：預設水平置中於工具列正下方，保留自由拖曳與單排收合 ====================
     const brushDragHandle = document.getElementById('brush-drag-handle');
     const brushSubbarBody = document.getElementById('brush-subbar-body');
     const btnBrushCollapse = document.getElementById('btn-brush-collapse');
@@ -1695,24 +1587,15 @@
       brushSubbar.style.top = `${nextTop}px`;
     }
 
-    // 將畫筆設定條對齊「選取」按鈕左側，並置於頂部工具列正下方（保留 8px 間距避免遮擋）
-    function positionBrushBarUnderSelect() {
+    // 將畫筆設定條水平置中，並置於頂部工具列正下方（保留 8px 間距避免遮擋）
+    function positionBrushBarCentered() {
       if (!brushSubbar || brushSubbar.classList.contains('hidden')) return;
       if (!mainToolbarCard) return;
 
       const cardRect = mainToolbarCard.getBoundingClientRect();
       const brushRect = brushSubbar.getBoundingClientRect();
-      let targetLeft = lastAlignedBrushLeft !== null ? lastAlignedBrushLeft : cardRect.left;
-      let targetTop = cardRect.bottom + 8;
-
-      if (toolSelectBtn && toolbarRow2 && !toolbarRow2.classList.contains('hidden')) {
-        const selectRect = toolSelectBtn.getBoundingClientRect();
-        if (selectRect.width > 0 && selectRect.height > 0) {
-          targetLeft = selectRect.left;
-          targetTop = Math.max(cardRect.bottom, selectRect.bottom) + 8;
-          lastAlignedBrushLeft = targetLeft;
-        }
-      }
+      const targetLeft = cardRect.left + (cardRect.width - brushRect.width) / 2;
+      const targetTop = cardRect.bottom + 8;
 
       const maxLeft = Math.max(8, window.innerWidth - brushRect.width - 8);
       const maxTop = Math.max(8, window.innerHeight - brushRect.height - 8);
@@ -1723,63 +1606,72 @@
       brushSubbar.style.top = `${clampedTop}px`;
     }
 
-    // 尚未手動拖曳前維持自動對齊，拖曳後僅確保不超出視窗邊界
+    // 尚未手動拖曳前維持水平置中，拖曳後僅確保不超出視窗邊界
     function syncBrushPanelLayout() {
       if (!hasUserMovedBrushBar) {
-        positionBrushBarUnderSelect();
+        positionBrushBarCentered();
       } else {
         clampBrushPanelPosition();
       }
     }
 
     if (btnBrushCollapse && brushSubbarBody) {
-      btnBrushCollapse.addEventListener('click', (e) => {
-        e.stopPropagation();
+      btnBrushCollapse.addEventListener('click', () => {
         isBrushCollapsed = !isBrushCollapsed;
         brushSubbarBody.classList.toggle('hidden', isBrushCollapsed);
         btnBrushCollapse.innerHTML = isBrushCollapsed
-          ? '<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>'
-          : '<i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>';
+          ? '<i id="brush-collapse-icon" data-lucide="chevron-right" class="w-3.5 h-3.5"></i>'
+          : '<i id="brush-collapse-icon" data-lucide="chevron-left" class="w-3.5 h-3.5"></i>';
         lucide.createIcons();
         syncBrushPanelLayout();
+        requestAnimationFrame(syncBrushPanelLayout);
       });
     }
 
-    // 拖曳移動浮動畫筆設定條（同時支援滑鼠與觸控螢幕）
-    if (brushDragHandle) {
-      let draggingBrush = false;
+    if (brushDragHandle && brushSubbar) {
+      let isDraggingBrush = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
       let dragOffsetX = 0;
       let dragOffsetY = 0;
 
+      const getClientXY = (e) => {
+        if (e.touches && e.touches[0]) {
+          return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+        return { x: e.clientX, y: e.clientY };
+      };
+
       const onBrushDragStart = (e) => {
-        if (e.target.closest('button')) return;
-        draggingBrush = true;
-        const pt = e.touches ? e.touches[0] : e;
-        const rect = brushSubbar.getBoundingClientRect();
-        dragOffsetX = pt.clientX - rect.left;
-        dragOffsetY = pt.clientY - rect.top;
+        if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
+        const pt = getClientXY(e);
+        const rect = brushSubbar.getBoundingClientRect();
+        isDraggingBrush = true;
+        dragStartX = pt.x;
+        dragStartY = pt.y;
+        dragOffsetX = pt.x - rect.left;
+        dragOffsetY = pt.y - rect.top;
       };
 
       const onBrushDragMove = (e) => {
-        if (!draggingBrush) return;
-        const pt = e.touches ? e.touches[0] : e;
+        if (!isDraggingBrush) return;
+        e.preventDefault();
+        const pt = getClientXY(e);
+        if (Math.hypot(pt.x - dragStartX, pt.y - dragStartY) > 2) {
+          hasUserMovedBrushBar = true;
+        }
         const rect = brushSubbar.getBoundingClientRect();
         const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
         const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
-        const nextLeft = Math.min(Math.max(8, pt.clientX - dragOffsetX), maxLeft);
-        const nextTop = Math.min(Math.max(8, pt.clientY - dragOffsetY), maxTop);
-        // 實際移動距離超過 1px 才標記為使用者已手動調整位置
-        if (Math.abs(nextLeft - rect.left) > 1 || Math.abs(nextTop - rect.top) > 1) {
-          hasUserMovedBrushBar = true;
-        }
-        brushSubbar.style.left = `${nextLeft}px`;
-        brushSubbar.style.top = `${nextTop}px`;
-        e.preventDefault();
+        const nextLeft = Math.min(Math.max(8, pt.x - dragOffsetX), maxLeft);
+        const nextTop = Math.min(Math.max(8, pt.y - dragOffsetY), maxTop);
+        brushSubbar.style.left = `${Math.round(nextLeft)}px`;
+        brushSubbar.style.top = `${Math.round(nextTop)}px`;
       };
 
       const onBrushDragEnd = () => {
-        draggingBrush = false;
+        isDraggingBrush = false;
       };
 
       brushDragHandle.addEventListener('mousedown', onBrushDragStart);
@@ -1789,19 +1681,26 @@
       brushDragHandle.addEventListener('touchstart', onBrushDragStart, { passive: false });
       window.addEventListener('touchmove', onBrushDragMove, { passive: false });
       window.addEventListener('touchend', onBrushDragEnd);
+
+      // 雙擊拖曳把手可快速回到頂部工具列正中央下方
+      brushDragHandle.addEventListener('dblclick', () => {
+        hasUserMovedBrushBar = false;
+        positionBrushBarCentered();
+        showToast('畫筆設定列已置中對齊');
+      });
     }
 
     // 視窗尺寸、字體載入與工具列高度變化時自動更新位置
     window.addEventListener('resize', syncBrushPanelLayout);
     window.addEventListener('load', () => {
       if (!hasUserMovedBrushBar) {
-        positionBrushBarUnderSelect();
+        positionBrushBarCentered();
       }
     });
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         if (!hasUserMovedBrushBar) {
-          positionBrushBarUnderSelect();
+          positionBrushBarCentered();
         }
       });
     }
