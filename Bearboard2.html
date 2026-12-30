@@ -80,6 +80,15 @@
       cursor: grabbing;
     }
 
+    /* 浮動倒數計時器拖曳游標 */
+    .timer-drag-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+    .timer-drag-handle:active {
+      cursor: grabbing;
+    }
+
     /* 隱藏捲軸但保留橫向滑動能力（小螢幕工具列用） */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -890,13 +899,15 @@
 
   <!-- ==================== 浮動解題倒數計時器 ==================== -->
   <aside id="timer-widget" class="hidden fixed top-32 right-4 z-40 w-72 max-w-[92vw] bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl shadow-slate-900/10 rounded-3xl overflow-hidden">
-    <!-- 標題列 -->
-    <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <i data-lucide="timer" class="w-4 h-4 text-amber-600"></i>
-        <span class="font-bold text-slate-800 text-sm">解題倒數計時器</span>
+    <!-- 標題列（按住可拖曳移動，雙擊回到右上預設位置） -->
+    <div id="timer-drag-handle" title="按住拖曳移動位置（雙擊回到右上角）"
+      class="timer-drag-handle px-3.5 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between select-none">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <i data-lucide="grip-vertical" class="w-4 h-4 text-slate-400 shrink-0"></i>
+        <i data-lucide="timer" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <span class="font-bold text-slate-800 text-sm whitespace-nowrap">解題倒數計時器</span>
       </div>
-      <div class="flex items-center gap-1">
+      <div class="flex items-center gap-1 shrink-0">
         <button id="btn-timer-mute" title="開啟 / 關閉提示音" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 transition-colors cursor-pointer">
           <i id="timer-mute-icon" data-lucide="volume-2" class="w-4 h-4"></i>
         </button>
@@ -5238,6 +5249,7 @@
     const btnTimer = document.getElementById('btn-timer');
     const btnTimerLabel = document.getElementById('btn-timer-label');
     const timerWidget = document.getElementById('timer-widget');
+    const timerDragHandle = document.getElementById('timer-drag-handle');
     const btnTimerClose = document.getElementById('btn-timer-close');
     const btnTimerMute = document.getElementById('btn-timer-mute');
     const timerDisplay = document.getElementById('timer-display');
@@ -5409,9 +5421,119 @@
       updateTimerUI();
     }
 
+    // 追蹤使用者是否已手動拖曳過計時器（未拖曳前維持右上預設停靠）
+    let hasUserMovedTimer = false;
+
+    // 限制倒數計時器維持在可視視窗範圍內
+    function clampTimerPosition() {
+      if (!timerWidget || timerWidget.classList.contains('hidden')) return;
+      if (!hasUserMovedTimer) {
+        timerWidget.style.left = '';
+        timerWidget.style.right = '';
+        timerWidget.style.top = '';
+        const defaultRect = timerWidget.getBoundingClientRect();
+        const maxTop = Math.max(8, window.innerHeight - defaultRect.height - 8);
+        if (defaultRect.top > maxTop) {
+          timerWidget.style.top = `${Math.round(maxTop)}px`;
+        }
+        return;
+      }
+      const rect = timerWidget.getBoundingClientRect();
+      const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+      const nextLeft = Math.min(Math.max(8, rect.left), maxLeft);
+      const nextTop = Math.min(Math.max(8, rect.top), maxTop);
+      timerWidget.style.right = 'auto';
+      timerWidget.style.left = `${Math.round(nextLeft)}px`;
+      timerWidget.style.top = `${Math.round(nextTop)}px`;
+    }
+
+    // 還原倒數計時器至右上預設位置
+    function resetTimerPosition() {
+      if (!timerWidget) return;
+      hasUserMovedTimer = false;
+      timerWidget.style.left = '';
+      timerWidget.style.right = '';
+      timerWidget.style.top = '';
+      clampTimerPosition();
+    }
+
+    // 綁定滑鼠與觸控拖曳事件（略過標題列內的按鈕避免影響點擊）
+    if (timerDragHandle && timerWidget) {
+      let isDraggingTimer = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragOffsetX = 0;
+      let dragOffsetY = 0;
+
+      const getClientXY = (e) => {
+        if (e.touches && e.touches[0]) {
+          return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+        return { x: e.clientX, y: e.clientY };
+      };
+
+      const onTimerDragStart = (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        if (e.target && e.target.closest('button, input, select, textarea, a')) return;
+        e.preventDefault();
+        const pt = getClientXY(e);
+        const rect = timerWidget.getBoundingClientRect();
+        isDraggingTimer = true;
+        dragStartX = pt.x;
+        dragStartY = pt.y;
+        dragOffsetX = pt.x - rect.left;
+        dragOffsetY = pt.y - rect.top;
+      };
+
+      const onTimerDragMove = (e) => {
+        if (!isDraggingTimer) return;
+        e.preventDefault();
+        const pt = getClientXY(e);
+        if (Math.hypot(pt.x - dragStartX, pt.y - dragStartY) > 2) {
+          hasUserMovedTimer = true;
+        }
+        if (!hasUserMovedTimer) return;
+        const rect = timerWidget.getBoundingClientRect();
+        const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+        const nextLeft = Math.min(Math.max(8, pt.x - dragOffsetX), maxLeft);
+        const nextTop = Math.min(Math.max(8, pt.y - dragOffsetY), maxTop);
+        timerWidget.style.right = 'auto';
+        timerWidget.style.left = `${Math.round(nextLeft)}px`;
+        timerWidget.style.top = `${Math.round(nextTop)}px`;
+      };
+
+      const onTimerDragEnd = () => {
+        isDraggingTimer = false;
+      };
+
+      timerDragHandle.addEventListener('mousedown', onTimerDragStart);
+      window.addEventListener('mousemove', onTimerDragMove);
+      window.addEventListener('mouseup', onTimerDragEnd);
+
+      timerDragHandle.addEventListener('touchstart', onTimerDragStart, { passive: false });
+      window.addEventListener('touchmove', onTimerDragMove, { passive: false });
+      window.addEventListener('touchend', onTimerDragEnd);
+      window.addEventListener('touchcancel', onTimerDragEnd);
+
+      // 雙擊標題列回到右上預設位置
+      timerDragHandle.addEventListener('dblclick', (e) => {
+        if (e.target && e.target.closest('button, input, select, textarea, a')) return;
+        resetTimerPosition();
+        showToast('倒數計時器已回到右上角預設位置');
+      });
+
+      window.addEventListener('resize', clampTimerPosition);
+    }
+
     if (btnTimer && timerWidget) {
       btnTimer.addEventListener('click', () => {
-        timerWidget.classList.toggle('hidden');
+        const isHidden = timerWidget.classList.toggle('hidden');
+        if (!isHidden) {
+          clampTimerPosition();
+          requestAnimationFrame(clampTimerPosition);
+        }
       });
     }
     if (btnTimerClose && timerWidget) {
@@ -5469,7 +5591,10 @@
             timerRemainingSec = 0;
             pauseTimerInterval();
             updateTimerUI();
-            if (timerWidget) timerWidget.classList.remove('hidden');
+            if (timerWidget) {
+              timerWidget.classList.remove('hidden');
+              clampTimerPosition();
+            }
             playTimerAlarm();
             showToast('倒數時間到！', 4200);
           } else {
