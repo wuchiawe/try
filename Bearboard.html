@@ -121,7 +121,7 @@
 
   <!-- ==================== 頂部懸浮主工具列（雙層分區、一目了然） ==================== -->
   <header class="fixed top-2.5 left-1/2 -translate-x-1/2 z-40 w-[97vw] max-w-6xl pointer-events-none flex flex-col items-center gap-1.5">
-    <div class="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg shadow-slate-900/5 rounded-2xl overflow-hidden">
+    <div id="main-toolbar-card" class="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg shadow-slate-900/5 rounded-2xl overflow-hidden">
 
       <!-- 第一層：品牌識別 + 題目來源 + 教學輔助與檔案功能 -->
       <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100">
@@ -774,9 +774,14 @@
     const shapeSubbar = document.getElementById('shape-subbar');
     const shapeColorSwatchesEl = document.getElementById('shape-color-swatches');
     const selectionSubbar = document.getElementById('selection-subbar');
+    const mainToolbarCard = document.getElementById('main-toolbar-card');
+    const toolSelectBtn = document.getElementById('tool-select');
     const toolbarRow2 = document.getElementById('toolbar-row-2');
     const btnToggleToolbar = document.getElementById('btn-toggle-toolbar');
     const bgSelect = document.getElementById('bg-select');
+    // 追蹤使用者是否已手動拖曳過畫筆設定條，以及上一次對齊「選取」按鈕的水平座標
+    let hasUserMovedBrushBar = false;
+    let lastAlignedBrushLeft = null;
     const btnUndo = document.getElementById('btn-undo');
     const btnRedo = document.getElementById('btn-redo');
     const pageCurrentEl = document.getElementById('page-current');
@@ -1627,6 +1632,9 @@
         }
         brushSubbar.classList.remove('hidden');
         shapeSubbar.classList.add('hidden');
+        // 顯示時對齊「選取」按鈕正下方（若使用者已手動拖曳則保留自訂位置）
+        syncBrushPanelLayout();
+        requestAnimationFrame(syncBrushPanelLayout);
       } else if (toolName === 'shape') {
         canvas.isDrawingMode = false;
         canvas.discardActiveObject();
@@ -1663,16 +1671,19 @@
           btnToggleToolbar.innerHTML = '<i data-lucide="chevron-up" class="w-4 h-4"></i>';
         }
         lucide.createIcons();
+        syncBrushPanelLayout();
+        requestAnimationFrame(syncBrushPanelLayout);
       });
     }
 
-    // ==================== 浮動畫筆設定條：自由拖曳與單排收合 ====================
+    // ==================== 浮動畫筆設定條：預設對齊「選取」正下方，保留自由拖曳與單排收合 ====================
     const brushDragHandle = document.getElementById('brush-drag-handle');
     const brushSubbarBody = document.getElementById('brush-subbar-body');
     const btnBrushCollapse = document.getElementById('btn-brush-collapse');
 
     let isBrushCollapsed = false;
 
+    // 限制浮動畫筆設定條維持在可視範圍內
     function clampBrushPanelPosition() {
       if (!brushSubbar || brushSubbar.classList.contains('hidden')) return;
       const rect = brushSubbar.getBoundingClientRect();
@@ -1684,6 +1695,43 @@
       brushSubbar.style.top = `${nextTop}px`;
     }
 
+    // 將畫筆設定條對齊「選取」按鈕左側，並置於頂部工具列正下方（保留 8px 間距避免遮擋）
+    function positionBrushBarUnderSelect() {
+      if (!brushSubbar || brushSubbar.classList.contains('hidden')) return;
+      if (!mainToolbarCard) return;
+
+      const cardRect = mainToolbarCard.getBoundingClientRect();
+      const brushRect = brushSubbar.getBoundingClientRect();
+      let targetLeft = lastAlignedBrushLeft !== null ? lastAlignedBrushLeft : cardRect.left;
+      let targetTop = cardRect.bottom + 8;
+
+      if (toolSelectBtn && toolbarRow2 && !toolbarRow2.classList.contains('hidden')) {
+        const selectRect = toolSelectBtn.getBoundingClientRect();
+        if (selectRect.width > 0 && selectRect.height > 0) {
+          targetLeft = selectRect.left;
+          targetTop = Math.max(cardRect.bottom, selectRect.bottom) + 8;
+          lastAlignedBrushLeft = targetLeft;
+        }
+      }
+
+      const maxLeft = Math.max(8, window.innerWidth - brushRect.width - 8);
+      const maxTop = Math.max(8, window.innerHeight - brushRect.height - 8);
+      const clampedLeft = Math.round(Math.min(Math.max(8, targetLeft), maxLeft));
+      const clampedTop = Math.round(Math.min(Math.max(8, targetTop), maxTop));
+
+      brushSubbar.style.left = `${clampedLeft}px`;
+      brushSubbar.style.top = `${clampedTop}px`;
+    }
+
+    // 尚未手動拖曳前維持自動對齊，拖曳後僅確保不超出視窗邊界
+    function syncBrushPanelLayout() {
+      if (!hasUserMovedBrushBar) {
+        positionBrushBarUnderSelect();
+      } else {
+        clampBrushPanelPosition();
+      }
+    }
+
     if (btnBrushCollapse && brushSubbarBody) {
       btnBrushCollapse.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1693,7 +1741,7 @@
           ? '<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>'
           : '<i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>';
         lucide.createIcons();
-        clampBrushPanelPosition();
+        syncBrushPanelLayout();
       });
     }
 
@@ -1721,6 +1769,10 @@
         const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
         const nextLeft = Math.min(Math.max(8, pt.clientX - dragOffsetX), maxLeft);
         const nextTop = Math.min(Math.max(8, pt.clientY - dragOffsetY), maxTop);
+        // 實際移動距離超過 1px 才標記為使用者已手動調整位置
+        if (Math.abs(nextLeft - rect.left) > 1 || Math.abs(nextTop - rect.top) > 1) {
+          hasUserMovedBrushBar = true;
+        }
         brushSubbar.style.left = `${nextLeft}px`;
         brushSubbar.style.top = `${nextTop}px`;
         e.preventDefault();
@@ -1739,7 +1791,26 @@
       window.addEventListener('touchend', onBrushDragEnd);
     }
 
-    window.addEventListener('resize', clampBrushPanelPosition);
+    // 視窗尺寸、字體載入與工具列高度變化時自動更新位置
+    window.addEventListener('resize', syncBrushPanelLayout);
+    window.addEventListener('load', () => {
+      if (!hasUserMovedBrushBar) {
+        positionBrushBarUnderSelect();
+      }
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!hasUserMovedBrushBar) {
+          positionBrushBarUnderSelect();
+        }
+      });
+    }
+    if (typeof ResizeObserver !== 'undefined' && mainToolbarCard) {
+      const toolbarResizeObserver = new ResizeObserver(() => {
+        syncBrushPanelLayout();
+      });
+      toolbarResizeObserver.observe(mainToolbarCard);
+    }
 
     // 綁定工具列按鈕與筆刷粗細切換事件
     toolBtns.forEach((btn) => {
