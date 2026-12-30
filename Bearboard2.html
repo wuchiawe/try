@@ -260,6 +260,12 @@
             <span>數線</span>
           </button>
 
+          <button id="tool-clock" data-tool="clock" title="時鐘工具：設定時/分/秒並產出圓形時鐘 (快捷鍵 C)"
+            class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+            <span>時鐘</span>
+          </button>
+
           <button id="tool-eraser" data-tool="eraser" title="筆跡橡皮擦：只擦筆跡與圖形，不會刪到題目圖片 (快捷鍵 E)"
             class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap">
             <i data-lucide="eraser" class="w-4 h-4"></i>
@@ -542,6 +548,84 @@
               <option value="none">不顯示</option>
             </select>
           </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 時鐘次工具列（選擇時鐘工具時顯示） ==================== -->
+    <div id="clock-subbar" class="hidden pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl px-3.5 py-2 flex flex-col gap-1.5 max-w-[96vw]">
+      <!-- 第一列：時/分/秒輸入（時 1-12、分/秒 0-59）與產出按鈕 -->
+      <div class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5">
+        <span class="text-xs font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-lg shrink-0">時鐘</span>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+          <label class="flex items-center gap-1 text-slate-700 font-semibold" title="小時限定 1～12">
+            <span class="inline-block w-2 h-2 rounded-full bg-slate-800"></span>
+            <span>時</span>
+            <input id="clock-hour" type="number" step="1" min="1" max="12" value="3"
+              aria-label="時（1至12）"
+              class="w-14 px-2 py-1 rounded-lg bg-slate-50 border border-slate-300 text-center font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          </label>
+
+          <label class="flex items-center gap-1 text-blue-700 font-semibold" title="分鐘限定 0～59">
+            <span class="inline-block w-2 h-2 rounded-full bg-blue-600"></span>
+            <span>分</span>
+            <input id="clock-minute" type="number" step="1" min="0" max="59" value="15"
+              aria-label="分（0至59）"
+              class="w-14 px-2 py-1 rounded-lg bg-blue-50/50 border border-blue-200 text-center font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          </label>
+
+          <label class="flex items-center gap-1 text-rose-600 font-semibold" title="秒鐘限定 0～59">
+            <span class="inline-block w-2 h-2 rounded-full bg-rose-500"></span>
+            <span>秒</span>
+            <input id="clock-second" type="number" step="1" min="0" max="59" value="30"
+              aria-label="秒（0至59）"
+              class="w-14 px-2 py-1 rounded-lg bg-rose-50/50 border border-rose-200 text-center font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          </label>
+
+          <span class="text-[11px] text-slate-400 hidden sm:inline">(時 1–12｜分／秒 0–59)</span>
+        </div>
+
+        <button id="btn-draw-clock" type="button" title="產出圓形時鐘圖形到白板 (也可在輸入框按 Enter)"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-[0.98] text-white text-xs font-semibold shadow-2xs transition-all cursor-pointer whitespace-nowrap shrink-0">
+          <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+          <span>產出時鐘</span>
+        </button>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btn-clock-now" type="button" title="帶入目前系統時間"
+            class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap">
+            現在時間
+          </button>
+          <button id="btn-clock-random" type="button" title="隨機產生練習題時間"
+            class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap">
+            隨機
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二列：外框顏色、時鐘大小與顯示選項 -->
+      <div class="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-center gap-2.5">
+        <span class="text-[11px] font-semibold text-slate-400">外框</span>
+        <div id="clock-color-swatches" class="flex items-center gap-1.5"></div>
+        <div class="h-4 w-px bg-slate-200 hidden sm:block"></div>
+        <div class="flex items-center gap-1.5 flex-wrap justify-center">
+          <button type="button" data-clock-size="small" class="clock-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">小</button>
+          <button type="button" data-clock-size="medium" class="clock-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">中</button>
+          <button type="button" data-clock-size="large" class="clock-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">大</button>
+          <div class="h-4 w-px bg-slate-200 hidden sm:block mx-0.5"></div>
+          <button id="btn-clock-second-hand" type="button" title="顯示或隱藏紅色秒針"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-violet-50 text-violet-700 border-violet-300">
+            秒針：開
+          </button>
+          <button id="btn-clock-minute-nums" type="button" title="在鐘面外圍顯示 5～60 分鐘刻度數字"
+            class="px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100">
+            分鐘標記：關
+          </button>
+          <button id="btn-clock-digital" type="button" title="在時鐘下方附帶數位時間答案標籤"
+            class="px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100">
+            顯示時間文字：關
+          </button>
         </div>
       </div>
     </div>
@@ -977,6 +1061,13 @@
       nlShowLabels: true,
       nlBothArrows: false,
       nlFracLabelStyle: 'mixed',
+      clockHour: 3,
+      clockMinute: 15,
+      clockSecond: 30,
+      clockSize: 'medium',
+      clockShowSecondHand: true,
+      clockShowMinuteNums: false,
+      clockShowDigital: false,
       pages: [],
       currentPageIndex: 0,
       currentNoteId: null,
@@ -994,6 +1085,8 @@
     const solidColorSwatchesEl = document.getElementById('solid-color-swatches');
     const numberlineSubbar = document.getElementById('numberline-subbar');
     const numberlineColorSwatchesEl = document.getElementById('numberline-color-swatches');
+    const clockSubbar = document.getElementById('clock-subbar');
+    const clockColorSwatchesEl = document.getElementById('clock-color-swatches');
     const selectionSubbar = document.getElementById('selection-subbar');
     const mainToolbarCard = document.getElementById('main-toolbar-card');
     const toolbarRow2 = document.getElementById('toolbar-row-2');
@@ -1030,6 +1123,16 @@
     const btnNlLabels = document.getElementById('btn-nl-labels');
     const btnNlArrows = document.getElementById('btn-nl-arrows');
     const btnDrawNumberLine = document.getElementById('btn-draw-numberline');
+    const clockHourInput = document.getElementById('clock-hour');
+    const clockMinuteInput = document.getElementById('clock-minute');
+    const clockSecondInput = document.getElementById('clock-second');
+    const btnDrawClock = document.getElementById('btn-draw-clock');
+    const btnClockNow = document.getElementById('btn-clock-now');
+    const btnClockRandom = document.getElementById('btn-clock-random');
+    const clockSizeBtns = document.querySelectorAll('.clock-size-btn');
+    const btnClockSecondHand = document.getElementById('btn-clock-second-hand');
+    const btnClockMinuteNums = document.getElementById('btn-clock-minute-nums');
+    const btnClockDigital = document.getElementById('btn-clock-digital');
     const brushMiniDot = document.getElementById('brush-mini-dot');
     const brushWidthBadge = document.getElementById('brush-width-badge');
     const toastEl = document.getElementById('toast');
@@ -1113,7 +1216,7 @@
         let strokeCount = 0;
         objs.forEach((o) => {
           if (o.customType === 'questionImage' || o.type === 'image') imgCount++;
-          else if (o.customType === 'mathShape' || o.customType === 'numberLine') shapeCount++;
+          else if (o.customType === 'mathShape' || o.customType === 'numberLine' || o.customType === 'clockDiagram') shapeCount++;
           else strokeCount++;
         });
         const parts = [];
@@ -1674,7 +1777,7 @@
     }
 
     function renderShapeColorSwatches() {
-      [shapeColorSwatchesEl, solidColorSwatchesEl, numberlineColorSwatchesEl].forEach((container) => {
+      [shapeColorSwatchesEl, solidColorSwatchesEl, numberlineColorSwatchesEl, clockColorSwatchesEl].forEach((container) => {
         if (!container) return;
         container.innerHTML = '';
         PEN_COLORS.forEach((c) => {
@@ -1918,6 +2021,128 @@
     updateNumberLineOptionButtons();
     syncNumberLineInputsFromState();
 
+    // 時鐘次工具列狀態同步與事件綁定
+    function updateClockSizeButtons() {
+      clockSizeBtns.forEach((btn) => {
+        const active = btn.dataset.clockSize === state.clockSize;
+        btn.className = active
+          ? 'clock-size-btn px-2 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-violet-600 text-white border-violet-600'
+          : 'clock-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+      });
+    }
+
+    function updateClockOptionButtons() {
+      if (btnClockSecondHand) {
+        btnClockSecondHand.textContent = state.clockShowSecondHand ? '秒針：開' : '秒針：關';
+        btnClockSecondHand.className = state.clockShowSecondHand
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-violet-50 text-violet-700 border-violet-300'
+          : 'px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+      }
+      if (btnClockMinuteNums) {
+        btnClockMinuteNums.textContent = state.clockShowMinuteNums ? '分鐘標記：開' : '分鐘標記：關';
+        btnClockMinuteNums.className = state.clockShowMinuteNums
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-violet-50 text-violet-700 border-violet-300'
+          : 'px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+      }
+      if (btnClockDigital) {
+        btnClockDigital.textContent = state.clockShowDigital ? '顯示時間文字：開' : '顯示時間文字：關';
+        btnClockDigital.className = state.clockShowDigital
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer bg-violet-50 text-violet-700 border-violet-300'
+          : 'px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+      }
+    }
+
+    function syncClockInputsFromState() {
+      if (clockHourInput) clockHourInput.value = String(state.clockHour);
+      if (clockMinuteInput) clockMinuteInput.value = String(state.clockMinute);
+      if (clockSecondInput) clockSecondInput.value = String(state.clockSecond);
+    }
+
+    // 限制輸入範圍（失焦時自動校正回合法整數，避免誤留超出範圍的值）
+    function bindClockInputClamp(inputEl, min, max, stateKey) {
+      if (!inputEl) return;
+      inputEl.addEventListener('blur', () => {
+        const raw = String(inputEl.value || '').trim();
+        if (raw === '') {
+          inputEl.value = String(state[stateKey]);
+          return;
+        }
+        const n = Math.round(Number(raw));
+        if (!Number.isFinite(n)) {
+          inputEl.value = String(state[stateKey]);
+          return;
+        }
+        const clamped = Math.min(Math.max(min, n), max);
+        inputEl.value = String(clamped);
+        state[stateKey] = clamped;
+      });
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          drawClockToBoard();
+        }
+      });
+    }
+
+    bindClockInputClamp(clockHourInput, 1, 12, 'clockHour');
+    bindClockInputClamp(clockMinuteInput, 0, 59, 'clockMinute');
+    bindClockInputClamp(clockSecondInput, 0, 59, 'clockSecond');
+
+    clockSizeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.clockSize = btn.dataset.clockSize;
+        updateClockSizeButtons();
+      });
+    });
+
+    if (btnClockSecondHand) {
+      btnClockSecondHand.addEventListener('click', () => {
+        state.clockShowSecondHand = !state.clockShowSecondHand;
+        updateClockOptionButtons();
+      });
+    }
+    if (btnClockMinuteNums) {
+      btnClockMinuteNums.addEventListener('click', () => {
+        state.clockShowMinuteNums = !state.clockShowMinuteNums;
+        updateClockOptionButtons();
+      });
+    }
+    if (btnClockDigital) {
+      btnClockDigital.addEventListener('click', () => {
+        state.clockShowDigital = !state.clockShowDigital;
+        updateClockOptionButtons();
+      });
+    }
+    if (btnClockNow) {
+      btnClockNow.addEventListener('click', () => {
+        const now = new Date();
+        const h24 = now.getHours();
+        state.clockHour = h24 % 12 === 0 ? 12 : h24 % 12;
+        state.clockMinute = now.getMinutes();
+        state.clockSecond = now.getSeconds();
+        syncClockInputsFromState();
+        showToast(`已帶入目前時間：${state.clockHour} 時 ${String(state.clockMinute).padStart(2, '0')} 分 ${String(state.clockSecond).padStart(2, '0')} 秒`);
+      });
+    }
+    if (btnClockRandom) {
+      btnClockRandom.addEventListener('click', () => {
+        state.clockHour = Math.floor(Math.random() * 12) + 1;
+        state.clockMinute = Math.floor(Math.random() * 60);
+        state.clockSecond = Math.floor(Math.random() * 60);
+        syncClockInputsFromState();
+        showToast(`已隨機產生：${state.clockHour} 時 ${String(state.clockMinute).padStart(2, '0')} 分 ${String(state.clockSecond).padStart(2, '0')} 秒`);
+      });
+    }
+    if (btnDrawClock) {
+      btnDrawClock.addEventListener('click', () => {
+        drawClockToBoard();
+      });
+    }
+
+    updateClockSizeButtons();
+    updateClockOptionButtons();
+    syncClockInputsFromState();
+
     renderShapeColorSwatches();
     updateShapeTypeButtons();
     updateSolidTypeButtons();
@@ -1968,6 +2193,7 @@
         shapeSubbar.classList.add('hidden');
         if (solidSubbar) solidSubbar.classList.add('hidden');
         if (numberlineSubbar) numberlineSubbar.classList.add('hidden');
+        if (clockSubbar) clockSubbar.classList.add('hidden');
         // 顯示時水平置中於頂部工具列正下方（若使用者已手動拖曳則保留自訂位置）
         syncBrushPanelLayout();
         requestAnimationFrame(syncBrushPanelLayout);
@@ -1976,6 +2202,7 @@
         shapeSubbar.classList.remove('hidden');
         if (solidSubbar) solidSubbar.classList.add('hidden');
         if (numberlineSubbar) numberlineSubbar.classList.add('hidden');
+        if (clockSubbar) clockSubbar.classList.add('hidden');
         renderShapeColorSwatches();
         updateShapeTypeButtons();
         updateShapeSizeButtons();
@@ -1985,6 +2212,7 @@
         shapeSubbar.classList.add('hidden');
         if (solidSubbar) solidSubbar.classList.remove('hidden');
         if (numberlineSubbar) numberlineSubbar.classList.add('hidden');
+        if (clockSubbar) clockSubbar.classList.add('hidden');
         renderShapeColorSwatches();
         updateSolidTypeButtons();
         updateShapeSizeButtons();
@@ -1995,16 +2223,28 @@
         shapeSubbar.classList.add('hidden');
         if (solidSubbar) solidSubbar.classList.add('hidden');
         if (numberlineSubbar) numberlineSubbar.classList.remove('hidden');
+        if (clockSubbar) clockSubbar.classList.add('hidden');
         renderShapeColorSwatches();
         updateShapeSizeButtons();
         updateNumberLineModeUI();
         updateNumberLineOptionButtons();
         syncNumberLineInputsFromState();
+      } else if (toolName === 'clock') {
+        brushSubbar.classList.add('hidden');
+        shapeSubbar.classList.add('hidden');
+        if (solidSubbar) solidSubbar.classList.add('hidden');
+        if (numberlineSubbar) numberlineSubbar.classList.add('hidden');
+        if (clockSubbar) clockSubbar.classList.remove('hidden');
+        renderShapeColorSwatches();
+        updateClockSizeButtons();
+        updateClockOptionButtons();
+        syncClockInputsFromState();
       } else {
         brushSubbar.classList.add('hidden');
         shapeSubbar.classList.add('hidden');
         if (solidSubbar) solidSubbar.classList.add('hidden');
         if (numberlineSubbar) numberlineSubbar.classList.add('hidden');
+        if (clockSubbar) clockSubbar.classList.add('hidden');
       }
 
       updateSelectionSubbar();
@@ -3113,6 +3353,357 @@
       }
     }
 
+    // ==================== 圓形時鐘圖形繪製（含時針、分針與秒針） ====================
+    const CLOCK_RADIUS_MAP = { small: 96, medium: 128, large: 162 };
+
+    function buildClockObject({ hour, minute, second, sizeKey, bezelColor, showSecondHand, showMinuteNums, showDigital }) {
+      const R = CLOCK_RADIUS_MAP[sizeKey] || 128;
+      const bezelStroke = Math.max(4.5, R * 0.056);
+      const children = [];
+
+      // 鐘面底圓與外框（白色底色確保在方格紙／生字格上依舊清晰）
+      children.push(new fabric.Circle({
+        left: 0,
+        top: 0,
+        originX: 'center',
+        originY: 'center',
+        radius: R,
+        fill: '#ffffff',
+        stroke: bezelColor,
+        strokeWidth: bezelStroke,
+        strokeUniform: true,
+        selectable: false,
+        evented: false
+      }));
+
+      // 內圈細框增加鐘面立體層次
+      children.push(new fabric.Circle({
+        left: 0,
+        top: 0,
+        originX: 'center',
+        originY: 'center',
+        radius: R * 0.935,
+        fill: 'transparent',
+        stroke: hexToSoftRgba(bezelColor, 0.24),
+        strokeWidth: Math.max(1.2, R * 0.011),
+        strokeUniform: true,
+        selectable: false,
+        evented: false
+      }));
+
+      // 60 格刻度線（整點刻度加粗加長）
+      for (let i = 0; i < 60; i++) {
+        const isHourTick = i % 5 === 0;
+        const rad = ((i * 6) - 90) * (Math.PI / 180);
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const outerR = R * 0.895;
+        const innerR = isHourTick ? R * 0.775 : R * 0.835;
+
+        children.push(new fabric.Line(
+          [outerR * cos, outerR * sin, innerR * cos, innerR * sin],
+          {
+            stroke: isHourTick ? bezelColor : '#94a3b8',
+            strokeWidth: isHourTick ? Math.max(2.6, R * 0.025) : Math.max(1.1, R * 0.01),
+            strokeLineCap: 'round',
+            strokeUniform: true,
+            selectable: false,
+            evented: false
+          }
+        ));
+      }
+
+      // 1～12 整點數字
+      const hourFontSize = Math.round(R * 0.178);
+      const numR = R * 0.655;
+      for (let h = 1; h <= 12; h++) {
+        const rad = ((h * 30) - 90) * (Math.PI / 180);
+        children.push(new fabric.Text(String(h), {
+          left: numR * Math.cos(rad),
+          top: numR * Math.sin(rad),
+          originX: 'center',
+          originY: 'center',
+          fontSize: hourFontSize,
+          fontFamily: NL_FONT,
+          fontWeight: '700',
+          fill: '#1e293b',
+          selectable: false,
+          evented: false
+        }));
+      }
+
+      // 選配：外圍 5～60 分鐘刻度提示數字
+      if (showMinuteNums) {
+        const minFontSize = Math.max(10, Math.round(R * 0.115));
+        const minR = R * 1.15;
+        for (let m = 5; m <= 60; m += 5) {
+          const rad = ((m * 6) - 90) * (Math.PI / 180);
+          children.push(new fabric.Text(String(m), {
+            left: minR * Math.cos(rad),
+            top: minR * Math.sin(rad),
+            originX: 'center',
+            originY: 'center',
+            fontSize: minFontSize,
+            fontFamily: NL_FONT,
+            fontWeight: '600',
+            fill: '#2563eb',
+            selectable: false,
+            evented: false
+          }));
+        }
+      }
+
+      // 繪製錐形指針（用於時針、分針，尖端指向精準刻度且附帶平衡尾翼）
+      const createTaperedHand = (angleDeg, forwardLen, tailLen, halfBase, halfMid, color) => {
+        const rad = (angleDeg - 90) * (Math.PI / 180);
+        const ux = Math.cos(rad);
+        const uy = Math.sin(rad);
+        const px = -uy;
+        const py = ux;
+        const midLen = forwardLen * 0.78;
+        const halfTail = halfBase * 0.75;
+
+        const pts = [
+          { x: -ux * tailLen + px * halfTail, y: -uy * tailLen + py * halfTail },
+          { x: ux * midLen + px * halfMid, y: uy * midLen + py * halfMid },
+          { x: ux * forwardLen, y: uy * forwardLen },
+          { x: ux * midLen - px * halfMid, y: uy * midLen - py * halfMid },
+          { x: -ux * tailLen - px * halfTail, y: -uy * tailLen - py * halfTail }
+        ];
+
+        return new fabric.Polygon(pts, {
+          fill: color,
+          stroke: color,
+          strokeWidth: 0.6,
+          strokeLineJoin: 'round',
+          strokeUniform: true,
+          selectable: false,
+          evented: false
+        });
+      };
+
+      // 真實類比時鐘連動角度（0° 朝向 12 點鐘方向，順時針計算）
+      const secAngle = second * 6;
+      const minAngle = (minute + second / 60) * 6;
+      const hourAngle = ((hour % 12) + minute / 60 + second / 3600) * 30;
+
+      // 時針（最短最粗、深黑）
+      children.push(createTaperedHand(
+        hourAngle,
+        R * 0.48,
+        R * 0.11,
+        Math.max(3.8, R * 0.036),
+        Math.max(2.6, R * 0.025),
+        '#1e293b'
+      ));
+
+      // 分針（較長中等粗細、寶藍）
+      children.push(createTaperedHand(
+        minAngle,
+        R * 0.72,
+        R * 0.14,
+        Math.max(2.8, R * 0.026),
+        Math.max(1.9, R * 0.017),
+        '#2563eb'
+      ));
+
+      // 秒針（最長最細、亮紅）
+      if (showSecondHand) {
+        const sRad = (secAngle - 90) * (Math.PI / 180);
+        const ux = Math.cos(sRad);
+        const uy = Math.sin(sRad);
+        const sForward = R * 0.84;
+        const sTail = R * 0.21;
+
+        children.push(new fabric.Line(
+          [-ux * sTail, -uy * sTail, ux * sForward, uy * sForward],
+          {
+            stroke: '#ef4444',
+            strokeWidth: Math.max(1.8, R * 0.015),
+            strokeLineCap: 'round',
+            strokeUniform: true,
+            selectable: false,
+            evented: false
+          }
+        ));
+
+        // 秒針尾端配重小圓點
+        children.push(new fabric.Circle({
+          left: -ux * sTail * 0.65,
+          top: -uy * sTail * 0.65,
+          originX: 'center',
+          originY: 'center',
+          radius: Math.max(2.8, R * 0.024),
+          fill: '#ef4444',
+          stroke: '#ef4444',
+          strokeWidth: 0.5,
+          selectable: false,
+          evented: false
+        }));
+      }
+
+      // 中心軸心蓋帽
+      children.push(new fabric.Circle({
+        left: 0,
+        top: 0,
+        originX: 'center',
+        originY: 'center',
+        radius: Math.max(5.5, R * 0.052),
+        fill: '#1e293b',
+        stroke: '#ffffff',
+        strokeWidth: 1.8,
+        strokeUniform: true,
+        selectable: false,
+        evented: false
+      }));
+
+      if (showSecondHand) {
+        children.push(new fabric.Circle({
+          left: 0,
+          top: 0,
+          originX: 'center',
+          originY: 'center',
+          radius: Math.max(2.4, R * 0.022),
+          fill: '#ef4444',
+          stroke: 'transparent',
+          selectable: false,
+          evented: false
+        }));
+      }
+
+      // 選配：下方數位時間答案標籤
+      if (showDigital) {
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const labelStr = `${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
+        const fontSize = Math.max(14, Math.round(R * 0.145));
+        const textObj = new fabric.Text(labelStr, {
+          fontSize,
+          fontFamily: "'Inter', 'Noto Sans TC', monospace",
+          fontWeight: '700',
+          fill: '#1e293b',
+          originX: 'center',
+          originY: 'center',
+          selectable: false,
+          evented: false
+        });
+        const pillY = (showMinuteNums ? R * 1.28 : R * 1.12) + Math.round(fontSize * 0.9);
+        const pillW = textObj.width + 24;
+        const pillH = textObj.height + 10;
+
+        children.push(new fabric.Rect({
+          left: 0,
+          top: pillY,
+          originX: 'center',
+          originY: 'center',
+          width: pillW,
+          height: pillH,
+          rx: 10,
+          ry: 10,
+          fill: '#ffffff',
+          stroke: hexToSoftRgba(bezelColor, 0.55),
+          strokeWidth: 1.8,
+          strokeUniform: true,
+          selectable: false,
+          evented: false
+        }));
+
+        textObj.set({ left: 0, top: pillY });
+        children.push(textObj);
+      }
+
+      return new fabric.Group(children, {
+        selectable: state.tool === 'select',
+        evented: state.tool === 'select',
+        customType: 'clockDiagram',
+        strokeUniform: true
+      });
+    }
+
+    function drawClockToBoard() {
+      const hRaw = String(clockHourInput?.value ?? '').trim();
+      const mRaw = String(clockMinuteInput?.value ?? '').trim();
+      const sRaw = String(clockSecondInput?.value ?? '').trim();
+
+      if (!/^\d+$/.test(hRaw) || !/^\d+$/.test(mRaw) || !/^\d+$/.test(sRaw)) {
+        showToast('請輸入整數時間（時 1–12、分 0–59、秒 0–59）');
+        return;
+      }
+
+      const hour = parseInt(hRaw, 10);
+      const minute = parseInt(mRaw, 10);
+      const second = parseInt(sRaw, 10);
+
+      if (hour < 1 || hour > 12) {
+        showToast('「時」限定輸入 1～12 的整數');
+        if (clockHourInput) clockHourInput.focus();
+        return;
+      }
+      if (minute < 0 || minute > 59) {
+        showToast('「分」限定輸入 0～59 的整數');
+        if (clockMinuteInput) clockMinuteInput.focus();
+        return;
+      }
+      if (second < 0 || second > 59) {
+        showToast('「秒」限定輸入 0～59 的整數');
+        if (clockSecondInput) clockSecondInput.focus();
+        return;
+      }
+
+      state.clockHour = hour;
+      state.clockMinute = minute;
+      state.clockSecond = second;
+
+      const group = buildClockObject({
+        hour,
+        minute,
+        second,
+        sizeKey: state.clockSize,
+        bezelColor: state.shapeColor,
+        showSecondHand: state.clockShowSecondHand,
+        showMinuteNums: state.clockShowMinuteNums,
+        showDigital: state.clockShowDigital
+      });
+
+      const cw = canvas.getWidth();
+      const ch = canvas.getHeight();
+      const subbarRect = clockSubbar && !clockSubbar.classList.contains('hidden')
+        ? clockSubbar.getBoundingClientRect()
+        : (mainToolbarCard ? mainToolbarCard.getBoundingClientRect() : { bottom: 130 });
+      const openTop = Math.max(140, subbarRect.bottom + 24);
+      const openBottom = Math.max(openTop + 140, ch - 84);
+
+      // 小螢幕時自動等比例縮小，確保完整落於工具列下方
+      const availW = Math.max(160, cw - 32);
+      const availH = Math.max(160, openBottom - openTop);
+      const fitScale = Math.min(1, availW / group.width, availH / group.height);
+      const finalW = group.width * fitScale;
+      const finalH = group.height * fitScale;
+
+      // 多個時鐘時自動水平錯開，方便並排比較時間差
+      const existingCount = canvas.getObjects().filter((o) => o.customType === 'clockDiagram').length;
+      const centerLeft = (cw - finalW) / 2;
+      const offsetX = existingCount === 0 ? 0 : (((existingCount % 3) - 1) * Math.min(finalW * 0.92, cw * 0.28));
+      const finalLeft = Math.min(Math.max(16, centerLeft + offsetX), Math.max(16, cw - finalW - 16));
+      const finalTop = openTop + Math.max(0, (availH - finalH) / 2);
+
+      group.set({
+        left: finalLeft,
+        top: finalTop,
+        scaleX: fitScale,
+        scaleY: fitScale,
+        origScaleX: fitScale,
+        origScaleY: fitScale
+      });
+
+      canvas.add(group);
+      group.setCoords();
+      canvas.requestRenderAll();
+      saveHistory();
+
+      const timeStr = `${hour} 時 ${String(minute).padStart(2, '0')} 分 ${String(second).padStart(2, '0')} 秒`;
+      showToast(`已產出時鐘（${timeStr}）！可用「選取」移動縮放`, 3200);
+    }
+
     function eraseAtPointer(pointer) {
       const hitRadius = 14;
       const targets = canvas.getObjects().filter((obj) => {
@@ -3232,7 +3823,7 @@
     });
 
     // =========================================================================
-    // 7. 選取物件快捷列、復原／重做、清空與畫布事件
+    // 14. 鍵盤快捷鍵支援 (V / P / H / S / D / N / C / E / Ctrl+Z / Ctrl+Y / PageUp / PageDown / Delete / Esc)
     // =========================================================================
     const btnClearStrokes = document.getElementById('btn-clear-strokes');
     const btnClearAll = document.getElementById('btn-clear-all');
@@ -4962,6 +5553,7 @@
         else if (k === 's') setTool('shape');
         else if (k === 'd') setTool('solid');
         else if (k === 'n') setTool('numberline');
+        else if (k === 'c') setTool('clock');
         else if (k === 'e') setTool('eraser');
       }
     });
