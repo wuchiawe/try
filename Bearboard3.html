@@ -78,151 +78,172 @@
     <canvas id="whiteboard"></canvas>
 
     <!-- 拖放圖片提示遮罩 -->
-    <div id="drop-overlay" class="hidden pointer-events-none absolute inset-0 z-30 bg-blue-500/10 backdrop-blur-[2px] flex items-center justify-center">
-      <div class="bg-white shadow-xl border-2 border-dashed border-blue-500 rounded-3xl px-10 py-8 text-center">
-        <i data-lucide="image-plus" class="w-12 h-12 text-blue-500 mx-auto mb-3"></i>
-        <p class="text-lg font-bold text-slate-800">放開滑鼠即可將題目圖片貼到白板</p>
+    <div id="drop-overlay" class="hidden pointer-events-none fixed inset-0 z-50 bg-blue-500/15 backdrop-blur-[2px] flex items-center justify-center p-6">
+      <div class="bg-white/95 border-2 border-dashed border-blue-500 rounded-3xl px-8 py-6 shadow-2xl text-center">
+        <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-2.5">
+          <i data-lucide="image-plus" class="w-6 h-6"></i>
+        </div>
+        <p class="font-bold text-slate-800 text-base">放開滑鼠，將題目圖片放到白板上</p>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 頂部懸浮主工具列 ==================== -->
-  <header class="fixed top-3 left-1/2 -translate-x-1/2 z-40 w-[96vw] max-w-6xl pointer-events-none flex flex-col items-center gap-2">
-    <div class="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg shadow-slate-900/5 rounded-2xl px-2.5 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+  <!-- ==================== 頂部懸浮主工具列（雙層分區、一目了然） ==================== -->
+  <header class="fixed top-2.5 left-1/2 -translate-x-1/2 z-40 w-[97vw] max-w-6xl pointer-events-none flex flex-col items-center gap-1.5">
+    <div class="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg shadow-slate-900/5 rounded-2xl overflow-hidden">
 
-      <!-- 品牌與題目擷取區 -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <div class="flex items-center gap-2 pl-1 pr-2.5 border-r border-slate-200">
-          <!-- 男版數學教師風格台灣黑熊頭像（頂部工具列精簡高辨識度版本） -->
-          <div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-300/80 flex items-center justify-center shadow-2xs shrink-0 overflow-hidden">
-            <svg viewBox="0 0 64 64" class="w-10 h-10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="男版黑熊數學老師圖示">
-              <rect width="64" height="64" fill="#f1f5f9"/>
-              <!-- 俐落熊耳 -->
-              <circle cx="16" cy="15" r="7" fill="#1e293b"/>
-              <circle cx="16" cy="15" r="3.5" fill="#475569"/>
-              <circle cx="48" cy="15" r="7" fill="#1e293b"/>
-              <circle cx="48" cy="15" r="3.5" fill="#475569"/>
-              <!-- 西裝外套、白襯衫、台灣黑熊 V 字領與酒紅領帶 -->
-              <path d="M8 64C9 51 18 45 32 45C46 45 55 51 56 64H8Z" fill="#1e3a5f"/>
-              <path d="M24 45L32 59L40 45H24Z" fill="#f8fafc"/>
-              <path d="M19 49L32 60L45 49" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
-              <path d="M30 47H34L35 59L32 63L29 59L30 47Z" fill="#b91c1c"/>
-              <!-- 俐落臉型 -->
-              <path d="M14 29C14 18 22 13 32 13C42 13 50 18 50 29C50 39 42.5 46 32 46C21.5 46 14 39 14 29Z" fill="#1e293b"/>
-              <!-- 眉毛 -->
-              <path d="M19.5 22.5L26.5 21.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
-              <path d="M44.5 22.5L37.5 21.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
-              <!-- 暖灰口鼻與微笑 -->
-              <ellipse cx="32" cy="36.5" rx="8.5" ry="6.2" fill="#cbd5e1"/>
-              <ellipse cx="32" cy="33.5" rx="3.4" ry="2.2" fill="#0f172a"/>
-              <path d="M28 38.5C29.5 40.5 34.5 40.5 36 38.5" stroke="#0f172a" stroke-width="1.7" stroke-linecap="round"/>
-              <!-- 眼睛 -->
-              <circle cx="23.5" cy="28" r="2.2" fill="#0f172a"/>
-              <circle cx="40.5" cy="28" r="2.2" fill="#0f172a"/>
-              <!-- 知性方框眼鏡與鏡片反光 -->
-              <rect x="17" y="24" width="12.5" height="8.5" rx="2.5" fill="#e2e8f0" fill-opacity="0.18" stroke="#0f172a" stroke-width="2"/>
-              <rect x="34.5" y="24" width="12.5" height="8.5" rx="2.5" fill="#e2e8f0" fill-opacity="0.18" stroke="#0f172a" stroke-width="2"/>
-              <path d="M29.5 28H34.5" stroke="#0f172a" stroke-width="2"/>
-              <path d="M19.5 26L21.8 30.5" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
-              <path d="M37 26L39.3 30.5" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
-            </svg>
+      <!-- 第一層：品牌識別 + 題目來源 + 教學輔助與檔案功能 -->
+      <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100">
+        <!-- 品牌與題目擷取 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-2 pr-2.5 border-r border-slate-200">
+            <!-- 男版數學教師風格台灣黑熊頭像 -->
+            <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-300/80 flex items-center justify-center shadow-2xs shrink-0 overflow-hidden">
+              <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="男版黑熊數學老師圖示">
+                <rect width="64" height="64" fill="#f1f5f9"/>
+                <circle cx="16" cy="15" r="7" fill="#1e293b"/>
+                <circle cx="16" cy="15" r="3.5" fill="#475569"/>
+                <circle cx="48" cy="15" r="7" fill="#1e293b"/>
+                <circle cx="48" cy="15" r="3.5" fill="#475569"/>
+                <path d="M8 64C9 51 18 45 32 45C46 45 55 51 56 64H8Z" fill="#1e3a5f"/>
+                <path d="M24 45L32 59L40 45H24Z" fill="#f8fafc"/>
+                <path d="M19 49L32 60L45 49" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+                <path d="M30 47H34L35 59L32 63L29 59L30 47Z" fill="#b91c1c"/>
+                <path d="M14 29C14 18 22 13 32 13C42 13 50 18 50 29C50 39 42.5 46 32 46C21.5 46 14 39 14 29Z" fill="#1e293b"/>
+                <path d="M19.5 22.5L26.5 21.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                <path d="M44.5 22.5L37.5 21.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                <ellipse cx="32" cy="36.5" rx="8.5" ry="6.2" fill="#cbd5e1"/>
+                <ellipse cx="32" cy="33.5" rx="3.4" ry="2.2" fill="#0f172a"/>
+                <path d="M28 38.5C29.5 40.5 34.5 40.5 36 38.5" stroke="#0f172a" stroke-width="1.7" stroke-linecap="round"/>
+                <circle cx="23.5" cy="28" r="2.2" fill="#0f172a"/>
+                <circle cx="40.5" cy="28" r="2.2" fill="#0f172a"/>
+                <rect x="17" y="24" width="12.5" height="8.5" rx="2.5" fill="#e2e8f0" fill-opacity="0.18" stroke="#0f172a" stroke-width="2"/>
+                <rect x="34.5" y="24" width="12.5" height="8.5" rx="2.5" fill="#e2e8f0" fill-opacity="0.18" stroke="#0f172a" stroke-width="2"/>
+                <path d="M29.5 28H34.5" stroke="#0f172a" stroke-width="2"/>
+                <path d="M19.5 26L21.8 30.5" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
+                <path d="M37 26L39.3 30.5" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
+              </svg>
+            </div>
+            <span class="font-bold text-slate-800 text-sm tracking-tight whitespace-nowrap">黑熊數學白板工具</span>
           </div>
-          <span class="font-bold text-slate-800 text-sm tracking-tight whitespace-nowrap">黑熊數學白板工具</span>
+
+          <button id="btn-capture" title="擷取其他瀏覽器分頁或視窗的題目"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="crop" class="w-4 h-4"></i>
+            <span>擷取網頁題目</span>
+          </button>
+
+          <button id="btn-upload" title="從電腦或平板上傳題目圖片"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-medium text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
+            <i data-lucide="image-plus" class="w-4 h-4"></i>
+            <span>上傳圖片</span>
+          </button>
+          <input id="file-input" type="file" accept="image/*" class="hidden" />
         </div>
 
-        <button id="btn-capture" title="擷取其他瀏覽器分頁或視窗的題目"
-          class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition-all cursor-pointer">
-          <i data-lucide="crop" class="w-4 h-4"></i>
-          <span>擷取網頁題目</span>
-        </button>
+        <!-- 輔助工具與檔案管理 -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-bg-toggle" title="切換背景紙張（空白 / 方格紙 / 橫線紙）"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap">
+            <i data-lucide="grid-3x3" class="w-4 h-4 text-slate-600"></i>
+            <span>紙張：<strong id="bg-label" class="font-semibold text-slate-800">空白</strong></span>
+          </button>
 
-        <button id="btn-upload" title="從電腦或平板上傳題目圖片"
-          class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-medium text-sm transition-colors cursor-pointer">
-          <i data-lucide="image-plus" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">上傳圖片</span>
-        </button>
-        <input id="file-input" type="file" accept="image/*" class="hidden" />
+          <button id="btn-timer" title="開啟 / 隱藏解題倒數計時器"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-800 text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap">
+            <i data-lucide="timer" class="w-4 h-4 text-amber-600"></i>
+            <span id="btn-timer-label">計時器</span>
+          </button>
+
+          <button id="btn-notes" title="查看自動紀錄的筆記、切換日期筆記或匯出備份"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 text-indigo-800 text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap">
+            <i data-lucide="folder-clock" class="w-4 h-4 text-indigo-600"></i>
+            <span>筆記紀錄</span>
+          </button>
+
+          <button id="btn-export" title="將白板解題過程存成 PNG 圖片"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-2xs transition-colors cursor-pointer whitespace-nowrap">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>存成圖片</span>
+          </button>
+
+          <button id="btn-toggle-toolbar" title="收合 / 展開繪圖工具列"
+            class="flex items-center gap-1 px-2 py-1.5 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap">
+            <i id="toolbar-toggle-icon" data-lucide="chevron-up" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
 
-      <div class="h-6 w-px bg-slate-200 shrink-0"></div>
+      <!-- 第二層：常用繪圖工具 + 編輯清除操作（全中文標籤一目了然） -->
+      <div id="toolbar-row-2" class="px-3 py-1.5 bg-slate-50/75 flex flex-wrap items-center justify-between gap-2">
+        <!-- 繪圖與選取工具組 -->
+        <div class="flex flex-wrap items-center gap-1 bg-slate-200/65 p-1 rounded-xl">
+          <span class="text-[11px] font-semibold text-slate-500 px-1.5 hidden lg:inline">工具</span>
+          <button id="tool-select" data-tool="select" title="選取、拖曳與縮放圖片 (快捷鍵 V)"
+            class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i>
+            <span>選取</span>
+          </button>
 
-      <!-- 繪圖與選取工具區 -->
-      <div class="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl shrink-0">
-        <button id="tool-select" data-tool="select" title="選取、拖曳與縮放圖片 (快捷鍵 V)"
-          class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
-          <i data-lucide="mouse-pointer-2" class="w-4 h-4"></i>
-          <span class="hidden md:inline">選取</span>
-        </button>
+          <button id="tool-pen" data-tool="pen" title="畫筆工具 (快捷鍵 P)"
+            class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            <span>畫筆</span>
+          </button>
 
-        <button id="tool-pen" data-tool="pen" title="畫筆工具 (快捷鍵 P)"
-          class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
-          <i data-lucide="pencil" class="w-4 h-4"></i>
-          <span class="hidden md:inline">畫筆</span>
-        </button>
+          <button id="tool-highlighter" data-tool="highlighter" title="螢光筆標記重點 (快捷鍵 H)"
+            class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="highlighter" class="w-4 h-4"></i>
+            <span>螢光筆</span>
+          </button>
 
-        <button id="tool-highlighter" data-tool="highlighter" title="螢光筆標記重點 (快捷鍵 H)"
-          class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
-          <i data-lucide="highlighter" class="w-4 h-4"></i>
-          <span class="hidden md:inline">螢光筆</span>
-        </button>
+          <button id="tool-shape" data-tool="shape" title="基本數學圖形：正方形、長方形、三角形、平行四邊形、梯形、圓形、直線 (快捷鍵 S)"
+            class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="shapes" class="w-4 h-4"></i>
+            <span>圖形</span>
+          </button>
 
-        <button id="tool-eraser" data-tool="eraser" title="筆跡橡皮擦：只擦筆跡，不會刪到題目圖片 (快捷鍵 E)"
-          class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
-          <i data-lucide="eraser" class="w-4 h-4"></i>
-          <span class="hidden md:inline">橡皮擦</span>
-        </button>
-      </div>
+          <button id="tool-eraser" data-tool="eraser" title="筆跡橡皮擦：只擦筆跡與圖形，不會刪到題目圖片 (快捷鍵 E)"
+            class="tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="eraser" class="w-4 h-4"></i>
+            <span>橡皮擦</span>
+          </button>
+        </div>
 
-      <div class="h-6 w-px bg-slate-200 shrink-0"></div>
+        <!-- 復原、重做與清除操作組 -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <div class="flex items-center gap-1 bg-white border border-slate-200/80 p-0.5 rounded-xl">
+            <button id="btn-undo" title="復原上一步 (Ctrl+Z)" disabled
+              class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer whitespace-nowrap">
+              <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+              <span>復原</span>
+            </button>
+            <div class="h-4 w-px bg-slate-200"></div>
+            <button id="btn-redo" title="重做 (Ctrl+Y)" disabled
+              class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer whitespace-nowrap">
+              <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+              <span>重做</span>
+            </button>
+          </div>
 
-      <!-- 復原、清除與匯出區 -->
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="btn-undo" title="復原 (Ctrl+Z)" disabled
-          class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer">
-          <i data-lucide="undo-2" class="w-4 h-4"></i>
-        </button>
-        <button id="btn-redo" title="重做 (Ctrl+Y)" disabled
-          class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer">
-          <i data-lucide="redo-2" class="w-4 h-4"></i>
-        </button>
+          <button id="btn-clear-ink" title="只清除手寫筆跡，保留題目圖片"
+            class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200/70 text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>只清筆跡</span>
+          </button>
 
-        <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
-
-        <button id="btn-clear-ink" title="只清除手寫筆跡，保留題目圖片"
-          class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-amber-700 bg-amber-50 hover:bg-amber-100 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
-          <i data-lucide="sparkles" class="w-4 h-4"></i>
-          <span class="hidden xl:inline">只清筆跡</span>
-        </button>
-
-        <button id="btn-clear-all" title="清空整個白板（含圖片與筆跡）"
-          class="p-2 rounded-xl text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-        </button>
-
-        <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
-
-        <button id="btn-bg-toggle" title="切換背景紙張（空白 / 方格紙 / 橫線紙）"
-          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
-          <i data-lucide="grid-3x3" class="w-4 h-4"></i>
-          <span id="bg-label" class="hidden sm:inline">空白</span>
-        </button>
-
-        <button id="btn-notes" title="查看自動紀錄的筆記、切換日期筆記或匯出備份"
-          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
-          <i data-lucide="folder-clock" class="w-4 h-4 text-blue-600"></i>
-          <span class="hidden sm:inline">筆記紀錄</span>
-        </button>
-
-        <button id="btn-export" title="將白板解題過程存成 PNG 圖片"
-          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-sm transition-colors cursor-pointer">
-          <i data-lucide="download" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">存成圖片</span>
-        </button>
+          <button id="btn-clear-all" title="清空目前這一頁（含圖片與筆跡）"
+            class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-600"></i>
+            <span>清空本頁</span>
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- ==================== 筆刷次工具列（畫筆 / 螢光筆時顯示） ==================== -->
-    <div id="brush-subbar" class="hidden pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl px-3.5 py-2 flex items-center gap-3 flex-wrap justify-center">
+    <div id="brush-subbar" class="hidden pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl px-3.5 py-1.5 flex items-center gap-3 flex-wrap justify-center">
+      <span id="brush-subbar-title" class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-lg">畫筆設定</span>
       <!-- 顏色選擇 -->
       <div id="color-swatches" class="flex items-center gap-1.5"></div>
       <div class="h-5 w-px bg-slate-200"></div>
@@ -232,6 +253,63 @@
         <button data-size="small" class="size-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">細</button>
         <button data-size="medium" class="size-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">中</button>
         <button data-size="large" class="size-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">粗</button>
+      </div>
+    </div>
+
+    <!-- ==================== 圖形次工具列（選擇圖形工具時顯示） ==================== -->
+    <div id="shape-subbar" class="hidden pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl px-3.5 py-1.5 flex items-center gap-2.5 flex-wrap justify-center max-w-[96vw]">
+      <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-lg">圖形設定</span>
+      <!-- 國小常用圖形選擇 -->
+      <div class="flex items-center gap-1 flex-wrap justify-center">
+        <button data-shape="square" title="正方形" class="shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="14" height="14" rx="1"/></svg>
+          <span>正方形</span>
+        </button>
+        <button data-shape="rect" title="長方形" class="shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">
+          <svg class="w-4 h-3.5" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="12" rx="1"/></svg>
+          <span>長方形</span>
+        </button>
+        <button data-shape="triangle" title="三角形" class="shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="10,3 17,17 3,17"/></svg>
+          <span>三角形</span>
+        </button>
+        <button data-shape="rightTriangle" title="直角三角形" class="shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="4,3 4,17 17,17"/></svg>
+          <span>直角三角形</span>
+        </button>
+        <button data-shape="parallelogram" title="平行四邊形" class="shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">
+          <svg class="w-4 h-3.5" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7,4 21,4 17,16 3,16"/></svg>
+          <span>平行四邊形</span>
+        </button>
+        <button data-shape="trapezoid" title="梯形" class="shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">
+          <svg class="w-4 h-3.5" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6,4 18,4 21,16 3,16"/></svg>
+          <span>梯形</span>
+        </button>
+        <button data-shape="circle" title="圓形" class="shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/></svg>
+          <span>圓形</span>
+        </button>
+        <button data-shape="line" title="直線" class="shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="16" x2="17" y2="4"/></svg>
+          <span>直線</span>
+        </button>
+      </div>
+
+      <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+
+      <!-- 圖形顏色 -->
+      <div id="shape-color-swatches" class="flex items-center gap-1.5"></div>
+
+      <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+
+      <!-- 填色模式與邊框粗細 -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-shape-fill" title="切換空心或半透明填色" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-100">
+          空心
+        </button>
+        <button data-shape-size="small" class="shape-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">細</button>
+        <button data-shape-size="medium" class="shape-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">中</button>
+        <button data-shape-size="large" class="shape-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer">粗</button>
       </div>
     </div>
 
@@ -263,8 +341,8 @@
           <i data-lucide="crop" class="w-4 h-4"></i>
         </div>
         <div>
-          <h3 class="font-bold text-sm sm:text-base">已擷取分頁畫面 — 框選題目或整頁貼上</h3>
-          <p class="text-xs text-slate-400">拖曳框選題目後按「貼到白板」（或按 Enter），也可直接「整頁貼上」</p>
+          <h3 class="font-bold text-sm sm:text-base">已擷取指定分頁畫面 — 框選內容或整頁放入筆記</h3>
+          <p class="text-xs text-slate-400">拖曳框選題目後按「放入當前筆記」（或按 Enter / 雙擊選區），也可直接「整頁放入」</p>
         </div>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
@@ -274,7 +352,7 @@
         </button>
         <button id="btn-crop-full" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition-colors cursor-pointer">
           <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
-          <span>整頁貼上</span>
+          <span>整頁放入</span>
         </button>
         <button id="btn-crop-cancel" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors cursor-pointer">
           取消
@@ -282,7 +360,7 @@
         <button id="btn-crop-confirm" disabled
           class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:hover:bg-blue-600 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer">
           <i data-lucide="check" class="w-4 h-4"></i>
-          <span>貼到白板</span>
+          <span>放入當前筆記</span>
         </button>
       </div>
     </div>
@@ -367,11 +445,11 @@
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200/80 shrink-0">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-            <i data-lucide="cloud" class="w-5 h-5"></i>
+            <i data-lucide="folder-clock" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="font-bold text-slate-800 text-base">雲端筆記同步與編輯紀錄</h3>
-            <p class="text-xs text-slate-500">跨裝置即時同步最新畫面，並自動保存每次編輯版本</p>
+            <h3 class="font-bold text-slate-800 text-base">筆記自動存檔、備份與載入</h3>
+            <p class="text-xs text-slate-500">每次編輯自動儲存與備份版本，支援匯出與載入筆記檔案</p>
           </div>
         </div>
         <button id="btn-notes-close" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer">
@@ -397,13 +475,21 @@
             <i data-lucide="file-plus" class="w-4 h-4"></i>
             <span>新增今日筆記</span>
           </button>
+          <button id="btn-manual-save" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>立即存檔備份</span>
+          </button>
           <button id="btn-export-note-file" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
             <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i>
-            <span>匯出筆記檔 (.json)</span>
+            <span>匯出目前筆記 (.json)</span>
+          </button>
+          <button id="btn-export-all-backup" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
+            <i data-lucide="archive" class="w-4 h-4 text-amber-600"></i>
+            <span>備份全部筆記</span>
           </button>
           <button id="btn-import-note-file" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
             <i data-lucide="upload" class="w-4 h-4 text-blue-600"></i>
-            <span>匯入筆記檔</span>
+            <span>載入筆記 / 備份檔</span>
           </button>
           <input id="note-file-input" type="file" accept=".json,application/json" class="hidden" />
         </div>
@@ -485,6 +571,72 @@
     </button>
   </nav>
 
+  <!-- ==================== 浮動解題倒數計時器 ==================== -->
+  <aside id="timer-widget" class="hidden fixed top-32 right-4 z-40 w-72 max-w-[92vw] bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl shadow-slate-900/10 rounded-3xl overflow-hidden">
+    <!-- 標題列 -->
+    <div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="timer" class="w-4 h-4 text-amber-600"></i>
+        <span class="font-bold text-slate-800 text-sm">解題倒數計時器</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btn-timer-mute" title="開啟 / 關閉提示音" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 transition-colors cursor-pointer">
+          <i id="timer-mute-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-timer-close" title="隱藏計時器（背景仍可繼續計時）" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-600 transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 計時顯示與操作區 -->
+    <div class="p-4">
+      <!-- 剩餘時間大字顯示 -->
+      <div class="text-center mb-3">
+        <div id="timer-display" class="font-mono text-4xl font-bold tracking-wider text-slate-800 tabular-nums transition-colors">
+          03:00
+        </div>
+        <div id="timer-status-text" class="text-xs text-slate-500 mt-0.5">選擇時間後按下開始</div>
+      </div>
+
+      <!-- 進度條 -->
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3.5">
+        <div id="timer-progress" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 100%"></div>
+      </div>
+
+      <!-- 快速預設按鈕：1分 / 3分 / 5分 / 10分 -->
+      <div class="grid grid-cols-4 gap-1.5 mb-3">
+        <button data-minutes="1" class="timer-preset-btn py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-xs font-semibold transition-colors cursor-pointer">1 分鐘</button>
+        <button data-minutes="3" class="timer-preset-btn py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold transition-colors cursor-pointer">3 分鐘</button>
+        <button data-minutes="5" class="timer-preset-btn py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-xs font-semibold transition-colors cursor-pointer">5 分鐘</button>
+        <button data-minutes="10" class="timer-preset-btn py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-xs font-semibold transition-colors cursor-pointer">10 分鐘</button>
+      </div>
+
+      <!-- 自訂分鐘輸入 -->
+      <div class="flex items-center gap-1.5 mb-3.5">
+        <span class="text-xs text-slate-500 shrink-0">自訂</span>
+        <input id="timer-custom-min" type="number" min="0" max="99" value="3"
+          class="w-14 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-center font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <span class="text-xs text-slate-500">分</span>
+        <input id="timer-custom-sec" type="number" min="0" max="59" value="0"
+          class="w-14 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-center font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <span class="text-xs text-slate-500">秒</span>
+        <button id="btn-timer-set-custom" class="ml-auto px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition-colors cursor-pointer">設定</button>
+      </div>
+
+      <!-- 開始 / 暫停 / 重設 -->
+      <div class="flex items-center gap-2">
+        <button id="btn-timer-toggle" class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-2xs transition-colors cursor-pointer">
+          <i id="timer-toggle-icon" data-lucide="play" class="w-4 h-4"></i>
+          <span id="timer-toggle-text">開始倒數</span>
+        </button>
+        <button id="btn-timer-reset" title="重設目前時間" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition-colors cursor-pointer">
+          重設
+        </button>
+      </div>
+    </div>
+  </aside>
+
   <!-- ==================== 輕量通知 Toast ==================== -->
   <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 translate-y-3 transition-all duration-300">
     <div class="bg-slate-900/90 backdrop-blur-md text-white text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2">
@@ -505,7 +657,7 @@
     // 1. 全域常數、狀態與 DOM 參照
     // =========================================================================
     const SERIALIZE_PROPS = [
-      'customType', 'origScaleX', 'origScaleY',
+      'customType', 'origScaleX', 'origScaleY', 'strokeUniform',
       'lockMovementX', 'lockMovementY', 'lockScalingX', 'lockScalingY', 'lockRotation', 'hasControls'
     ];
 
@@ -516,23 +668,23 @@
     ];
 
     const PEN_COLORS = [
-      { name: '深黑', value: '#0f172a' },
-      { name: '鮮紅', value: '#dc2626' },
+      { name: '深黑', value: '#1e293b' },
+      { name: '亮紅', value: '#ef4444' },
       { name: '寶藍', value: '#2563eb' },
       { name: '翠綠', value: '#16a34a' },
-      { name: '亮橘', value: '#ea580c' },
+      { name: '亮橘', value: '#f97316' },
       { name: '紫羅蘭', value: '#9333ea' }
     ];
 
     const HIGHLIGHTER_COLORS = [
-      { name: '螢光黃', value: 'rgba(250, 204, 21, 0.38)', solid: '#facc15' },
-      { name: '螢光粉', value: 'rgba(244, 114, 182, 0.35)', solid: '#f472b6' },
-      { name: '螢光藍', value: 'rgba(56, 189, 248, 0.35)', solid: '#38bdf8' },
-      { name: '螢光綠', value: 'rgba(74, 222, 128, 0.35)', solid: '#4ade80' }
+      { name: '螢光黃', value: 'rgba(250, 204, 21, 0.42)', solid: '#facc15' },
+      { name: '螢光粉', value: 'rgba(244, 114, 182, 0.38)', solid: '#f472b6' },
+      { name: '螢光藍', value: 'rgba(56, 189, 248, 0.38)', solid: '#38bdf8' },
+      { name: '螢光綠', value: 'rgba(74, 222, 128, 0.38)', solid: '#4ade80' }
     ];
 
     const BRUSH_SIZES = {
-      pen: { small: 2.5, medium: 5, large: 9 },
+      pen: { small: 2.5, medium: 4.5, large: 8 },
       highlighter: { small: 14, medium: 22, large: 32 }
     };
 
@@ -542,6 +694,10 @@
       penSize: 'medium',
       highlighterColor: HIGHLIGHTER_COLORS[0].value,
       highlighterSize: 'medium',
+      shapeType: 'square',
+      shapeColor: PEN_COLORS[2].value,
+      shapeSize: 'medium',
+      shapeFilled: false,
       pages: [],
       currentPageIndex: 0,
       currentNoteId: null,
@@ -551,31 +707,36 @@
 
     const boardWrapper = document.getElementById('board-wrapper');
     const brushSubbar = document.getElementById('brush-subbar');
-    const selectionSubbar = document.getElementById('selection-subbar');
+    const brushSubbarTitle = document.getElementById('brush-subbar-title');
     const colorSwatchesEl = document.getElementById('color-swatches');
+    const shapeSubbar = document.getElementById('shape-subbar');
+    const shapeColorSwatchesEl = document.getElementById('shape-color-swatches');
+    const selectionSubbar = document.getElementById('selection-subbar');
+    const toolbarRow2 = document.getElementById('toolbar-row-2');
+    const btnToggleToolbar = document.getElementById('btn-toggle-toolbar');
     const bgLabel = document.getElementById('bg-label');
     const btnUndo = document.getElementById('btn-undo');
     const btnRedo = document.getElementById('btn-redo');
+    const pageCurrentEl = document.getElementById('page-current');
+    const pageTotalEl = document.getElementById('page-total');
     const btnPrevPage = document.getElementById('btn-prev-page');
     const btnNextPage = document.getElementById('btn-next-page');
     const btnAddPage = document.getElementById('btn-add-page');
     const btnDeletePage = document.getElementById('btn-delete-page');
-    const pageCurrentEl = document.getElementById('page-current');
-    const pageTotalEl = document.getElementById('page-total');
     const toastEl = document.getElementById('toast');
-    const toastMsg = document.getElementById('toast-msg');
+    const toastMsgEl = document.getElementById('toast-msg');
 
     let toastTimer = null;
-    function showToast(msg) {
-      if (!toastEl || !toastMsg) return;
-      toastMsg.textContent = msg;
+    function showToast(message, duration = 2600) {
+      if (!toastEl || !toastMsgEl) return;
+      toastMsgEl.textContent = message;
       toastEl.classList.remove('opacity-0', 'translate-y-3');
       toastEl.classList.add('opacity-100', 'translate-y-0');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toastEl.classList.remove('opacity-100', 'translate-y-0');
         toastEl.classList.add('opacity-0', 'translate-y-3');
-      }, 2600);
+      }, duration);
     }
 
     // =========================================================================
@@ -584,10 +745,10 @@
     const canvas = new fabric.Canvas('whiteboard', {
       isDrawingMode: true,
       backgroundColor: 'transparent',
-      preserveObjectStacking: true,
       selectionColor: 'rgba(59, 130, 246, 0.12)',
       selectionBorderColor: '#3b82f6',
-      selectionLineWidth: 1.5
+      selectionLineWidth: 1.5,
+      preserveObjectStacking: true
     });
 
     fabric.Object.prototype.set({
@@ -595,50 +756,64 @@
       cornerColor: '#ffffff',
       cornerStrokeColor: '#2563eb',
       borderColor: '#2563eb',
-      cornerSize: 12,
       cornerStyle: 'circle',
-      padding: 6
+      cornerSize: 12,
+      padding: 6,
+      borderScaleFactor: 2
     });
 
     function resizeCanvas() {
-      canvas.setWidth(window.innerWidth);
-      canvas.setHeight(window.innerHeight);
+      canvas.setWidth(boardWrapper.clientWidth || window.innerWidth);
+      canvas.setHeight(boardWrapper.clientHeight || window.innerHeight);
+      canvas.calcOffset();
       canvas.renderAll();
     }
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
     // =========================================================================
-    // 1.5 跨裝置雲端資料庫與本機備援自動存檔模組 (Firestore + IndexedDB)
+    // 2.5 雲端即時同步與本機資料庫雙重備援設定
     // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'blackbear-math-whiteboard';
     const deviceSessionId = `dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
     let db = null;
     let auth = null;
     let currentUser = null;
     let isCloudConnected = false;
-    let autoSaveTimer = null;
-    let pendingDeleteNoteId = null;
     let cachedNotes = [];
     let cachedRevisions = [];
-    const memoryPagesMap = new Map(); // pageId -> { id, noteId, bgIndex, canvasJson, updatedAt }
-    let unsubscribeNotes = null;
-    let unsubscribeCurrentPage = null;
-    let unsubscribeRevisions = null;
+    const memoryPagesMap = new Map();
+    let autoSaveTimer = null;
     let lastSavedPageHash = '';
     let lastRevisionSavedAt = 0;
+    let unsubscribeCurrentPage = null;
+    let unsubscribeNotes = null;
+    let unsubscribeRevisions = null;
+    let pendingDeleteNoteId = null;
 
     const currentNoteNameLabel = document.getElementById('current-note-name-label');
-    const autosaveStatusText = document.getElementById('autosave-status-text');
     const autosaveDot = document.getElementById('autosave-dot');
+    const autosaveStatusText = document.getElementById('autosave-status-text');
     const syncUserIdEl = document.getElementById('sync-user-id');
     const syncModeLabelEl = document.getElementById('sync-mode-label');
 
-    // 本機 IndexedDB 備援儲存（當雲端無法連線或單機開啟網頁時，仍可完整自動存檔與還原）
+    // 本機 IndexedDB 備援儲存（當雲端無法連線或單機開啟網頁時，仍可完整自動存檔與還原；若 IndexedDB 受限則自動降級至 localStorage）
     const LOCAL_DB_NAME = 'BlackBearMathWhiteboardDB_v2';
     const LOCAL_DB_VERSION = 1;
+    const LS_PREFIX = 'bbmw_v2_';
     let localDbPromise = null;
+
+    function withTimeout(promise, ms = 2500) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+      ]);
+    }
+
+    function lsKey(storeName, key) {
+      return `${LS_PREFIX}${storeName}__${key}`;
+    }
 
     function openLocalDB() {
       if (localDbPromise) return localDbPromise;
@@ -667,30 +842,48 @@
     }
 
     async function localPut(storeName, record) {
+      let savedInIdb = false;
       try {
         const idb = await openLocalDB();
-        if (!idb) return;
-        await new Promise((resolve) => {
-          const tx = idb.transaction(storeName, 'readwrite');
-          tx.objectStore(storeName).put(record);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => resolve();
-        });
+        if (idb) {
+          savedInIdb = await new Promise((resolve) => {
+            const tx = idb.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).put(record);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        }
       } catch {
-        // 忽略受限環境下的 IndexedDB 錯誤
+        savedInIdb = false;
+      }
+      // 若 IndexedDB 不可用，降級使用 localStorage 備援
+      if (!savedInIdb && record && record.id) {
+        try {
+          localStorage.setItem(lsKey(storeName, record.id), JSON.stringify(record));
+        } catch {
+          // 忽略空間不足或無痕模式限制
+        }
       }
     }
 
     async function localGet(storeName, key) {
       try {
         const idb = await openLocalDB();
-        if (!idb) return null;
-        return await new Promise((resolve) => {
-          const tx = idb.transaction(storeName, 'readonly');
-          const req = tx.objectStore(storeName).get(key);
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        });
+        if (idb) {
+          const result = await new Promise((resolve) => {
+            const tx = idb.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+          if (result) return result;
+        }
+      } catch {
+        // 繼續嘗試 localStorage
+      }
+      try {
+        const raw = localStorage.getItem(lsKey(storeName, key));
+        return raw ? JSON.parse(raw) : null;
       } catch {
         return null;
       }
@@ -699,28 +892,50 @@
     async function localGetAll(storeName) {
       try {
         const idb = await openLocalDB();
-        if (!idb) return [];
-        return await new Promise((resolve) => {
-          const tx = idb.transaction(storeName, 'readonly');
-          const req = tx.objectStore(storeName).getAll();
-          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
-          req.onerror = () => resolve([]);
-        });
+        if (idb) {
+          const items = await new Promise((resolve) => {
+            const tx = idb.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).getAll();
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+            req.onerror = () => resolve([]);
+          });
+          if (items.length > 0) return items;
+        }
       } catch {
-        return [];
+        // 繼續嘗試 localStorage
       }
+      const fallbackItems = [];
+      try {
+        const prefix = `${LS_PREFIX}${storeName}__`;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(prefix)) {
+            const raw = localStorage.getItem(k);
+            if (raw) fallbackItems.push(JSON.parse(raw));
+          }
+        }
+      } catch {
+        // 忽略錯誤
+      }
+      return fallbackItems;
     }
 
     async function localDelete(storeName, key) {
       try {
         const idb = await openLocalDB();
-        if (!idb) return;
-        await new Promise((resolve) => {
-          const tx = idb.transaction(storeName, 'readwrite');
-          tx.objectStore(storeName).delete(key);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => resolve();
-        });
+        if (idb) {
+          await new Promise((resolve) => {
+            const tx = idb.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).delete(key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          });
+        }
+      } catch {
+        // 忽略錯誤
+      }
+      try {
+        localStorage.removeItem(lsKey(storeName, key));
       } catch {
         // 忽略錯誤
       }
@@ -995,13 +1210,16 @@
         const objs = Array.isArray(parsed.objects) ? parsed.objects : [];
         let imgCount = 0;
         let pathCount = 0;
+        let shapeCount = 0;
         objs.forEach((o) => {
           if (o.type === 'image' || o.customType === 'questionImage') imgCount++;
+          else if (o.customType === 'mathShape') shapeCount++;
           else if (o.type === 'path') pathCount++;
         });
-        if (imgCount === 0 && pathCount === 0) return '空白頁面';
+        if (imgCount === 0 && pathCount === 0 && shapeCount === 0) return '空白頁面';
         const parts = [];
         if (imgCount > 0) parts.push(`${imgCount} 張題目圖片`);
+        if (shapeCount > 0) parts.push(`${shapeCount} 個幾何圖形`);
         if (pathCount > 0) parts.push(`${pathCount} 筆手寫筆跡`);
         return parts.join('、');
       } catch {
@@ -1015,7 +1233,7 @@
       }
       if (isCloudConnected && db && currentUser) {
         try {
-          const snap = await getDoc(getPublicDoc('note_pages', pageId));
+          const snap = await withTimeout(getDoc(getPublicDoc('note_pages', pageId)), 2500);
           if (snap.exists()) {
             const pData = snap.data();
             memoryPagesMap.set(pageId, pData);
@@ -1023,7 +1241,7 @@
             return pData;
           }
         } catch (err) {
-          console.warn('讀取雲端頁面失敗，改查本機備援:', err);
+          console.warn('讀取雲端頁面失敗或逾時，改查本機備援:', err);
         }
       }
       const localRec = await localGet('note_pages', pageId);
@@ -1035,7 +1253,7 @@
     }
 
     async function saveCurrentNoteNow(options = {}) {
-      const { recordRevision = false, forceMetaOnly = false } = options;
+      const { recordRevision = false, forceMetaOnly = false, forceRevision = false } = options;
       if (!state.currentNoteId || state.pages.length === 0) return;
 
       clearTimeout(autoSaveTimer);
@@ -1068,23 +1286,8 @@
           memoryPagesMap.set(page.id, pageRecord);
           await localPut('note_pages', pageRecord);
 
-          // 若已連線雲端則寫入雲端
-          if (isCloudConnected && db && currentUser) {
-            if (canvasJson.length > 920000) {
-              cloudError = '本頁圖片過大（已存於本機）';
-              showToast('本頁圖片過大，已先存於本機，建議新增一頁來貼下一題！');
-            } else {
-              try {
-                await setDoc(getPublicDoc('note_pages', page.id), pageRecord);
-              } catch (e) {
-                console.error('雲端儲存頁面失敗:', e);
-                cloudError = '雲端同步失敗（已存於本機）';
-              }
-            }
-          }
-
-          // 保留每次編輯紀錄（內容有變動時自動紀錄）
-          if (contentChanged && (recordRevision || now - lastRevisionSavedAt > 1800)) {
+          // 保留每次編輯與備份紀錄（內容有變動或手動點擊備份時自動紀錄）
+          if (forceRevision || (contentChanged && (recordRevision || now - lastRevisionSavedAt > 1800))) {
             lastRevisionSavedAt = now;
             const revId = `rev_${now}_${Math.random().toString(36).slice(2, 6)}`;
             const revRecord = {
@@ -1105,6 +1308,21 @@
               setDoc(getPublicDoc('note_revisions', revId), revRecord).catch((e) => {
                 console.warn('雲端儲存歷史版本失敗:', e);
               });
+            }
+          }
+
+          // 若已連線雲端則寫入雲端（加上逾時保護，避免卡住本機操作）
+          if (isCloudConnected && db && currentUser) {
+            if (canvasJson.length > 920000) {
+              cloudError = '本頁圖片過大（已存於本機）';
+              showToast('本頁圖片過大，已先存於本機，建議新增一頁來貼下一題！');
+            } else {
+              try {
+                await withTimeout(setDoc(getPublicDoc('note_pages', page.id), pageRecord), 3000);
+              } catch (e) {
+                console.error('雲端儲存頁面失敗:', e);
+                cloudError = '已存於本機（雲端同步逾時）';
+              }
             }
           }
         }
@@ -1133,16 +1351,16 @@
 
         if (isCloudConnected && db && currentUser) {
           try {
-            await setDoc(getPublicDoc('notes', state.currentNoteId), noteMeta);
-            await setDoc(getPublicDoc('app_state', 'global'), globalState);
+            await withTimeout(setDoc(getPublicDoc('notes', state.currentNoteId), noteMeta), 3000);
+            await withTimeout(setDoc(getPublicDoc('app_state', 'global'), globalState), 3000);
           } catch (e) {
             console.error('雲端儲存筆記資訊失敗:', e);
-            cloudError = cloudError || '雲端同步失敗（已存於本機）';
+            cloudError = cloudError || '已存於本機（雲端同步逾時）';
           }
         }
 
         if (cloudError) {
-          updateAutoSaveBadge('error', cloudError);
+          updateAutoSaveBadge('saved', cloudError);
         } else {
           updateAutoSaveBadge('saved');
         }
@@ -1167,600 +1385,91 @@
         saveCurrentNoteNow({ recordRevision: true });
       }
     });
-
-    // =========================================================================
-    // 3. 多頁面與單頁復原／重做管理
-    // =========================================================================
-    function createBlankPage(bgIndex = 0, id = null, isLoaded = true) {
-      const emptyJson = JSON.stringify({ version: fabric.version, objects: [] });
-      return {
-        id: id || `page_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        bgIndex,
-        history: [emptyJson],
-        historyIndex: 0,
-        isLoaded
-      };
-    }
-
-    function getCurrentPage() {
-      return state.pages[state.currentPageIndex] || null;
-    }
-
-    function applyBackgroundMode(bgIndex) {
-      const safeIdx = Math.max(0, Math.min(bgIndex || 0, BG_MODES.length - 1));
-      const mode = BG_MODES[safeIdx];
-      BG_MODES.forEach((m) => boardWrapper.classList.remove(m.className));
-      boardWrapper.classList.add(mode.className);
-      if (bgLabel) bgLabel.textContent = mode.label;
-    }
-
-    function updatePageControls() {
-      const total = Math.max(1, state.pages.length);
-      const current = Math.min(state.currentPageIndex + 1, total);
-      pageCurrentEl.textContent = String(current);
-      pageTotalEl.textContent = String(total);
-      btnPrevPage.disabled = state.currentPageIndex <= 0;
-      btnNextPage.disabled = state.currentPageIndex >= state.pages.length - 1;
-      btnDeletePage.disabled = state.pages.length <= 1;
-    }
-
-    function updateHistoryButtons() {
-      const page = getCurrentPage();
-      if (!page) {
-        btnUndo.disabled = true;
-        btnRedo.disabled = true;
-        return;
+    window.addEventListener('pagehide', () => {
+      if (state.currentNoteId && !state.isRestoring) {
+        saveCurrentNoteNow({ recordRevision: true });
       }
-      btnUndo.disabled = page.historyIndex <= 0;
-      btnRedo.disabled = page.historyIndex >= page.history.length - 1;
-    }
-
-    function saveHistory() {
-      if (state.isRestoring) return;
-      const page = getCurrentPage();
-      if (!page) return;
-      const json = JSON.stringify(canvas.toJSON(SERIALIZE_PROPS));
-      if (page.history[page.historyIndex] === json) return;
-
-      page.history = page.history.slice(0, page.historyIndex + 1);
-      page.history.push(json);
-      if (page.history.length > 40) {
-        page.history.shift();
-      } else {
-        page.historyIndex++;
-      }
-      updateHistoryButtons();
-      scheduleAutoSave(true);
-    }
-
-    function restoreHistory(targetIndex) {
-      const page = getCurrentPage();
-      if (!page || targetIndex < 0 || targetIndex >= page.history.length) return;
-
-      page.historyIndex = targetIndex;
-      const targetJson = page.history[targetIndex];
-      safeLoadCanvasJson(targetJson, () => {
-        scheduleAutoSave(true);
-      });
-    }
-
-    async function switchToPage(targetPageIndex, showNotice = false) {
-      if (targetPageIndex < 0 || targetPageIndex >= state.pages.length) return;
-      // 切換前先將目前頁面存檔
-      if (!state.isRestoring && state.pages[state.currentPageIndex]) {
-        await saveCurrentNoteNow({ recordRevision: true });
-      }
-
-      canvas.discardActiveObject();
-      state.currentPageIndex = targetPageIndex;
-      const page = getCurrentPage();
-
-      // 若該頁面尚未載入，優先從記憶體 / 雲端 / 本機備援讀取
-      if (!page.isLoaded) {
-        const pData = await fetchPageRecord(page.id);
-        if (pData) {
-          page.bgIndex = typeof pData.bgIndex === 'number' ? pData.bgIndex : 0;
-          page.history = [pData.canvasJson || JSON.stringify({ version: fabric.version, objects: [] })];
-          page.historyIndex = 0;
-        }
-        page.isLoaded = true;
-      }
-
-      applyBackgroundMode(page.bgIndex);
-      updatePageControls();
-
-      const targetJson = page.history[page.historyIndex];
-      lastSavedPageHash = quickHash(`${page.bgIndex || 0}|${targetJson}`);
-
-      safeLoadCanvasJson(targetJson, () => {
-        subscribeToActivePage(page.id);
-        saveCurrentNoteNow({ forceMetaOnly: true });
-        if (showNotice) {
-          showToast(`已切換至第 ${targetPageIndex + 1} 頁`);
-        }
-      });
-    }
-
-    btnPrevPage.addEventListener('click', () => {
-      if (state.currentPageIndex > 0) {
-        switchToPage(state.currentPageIndex - 1);
-      }
-    });
-
-    btnNextPage.addEventListener('click', () => {
-      if (state.currentPageIndex < state.pages.length - 1) {
-        switchToPage(state.currentPageIndex + 1);
-      }
-    });
-
-    btnAddPage.addEventListener('click', async () => {
-      const currentBg = getCurrentPage()?.bgIndex ?? 0;
-      const newPage = createBlankPage(currentBg);
-      state.pages.push(newPage);
-      await switchToPage(state.pages.length - 1);
-      await saveCurrentNoteNow({ recordRevision: false });
-      showToast(`已新增第 ${state.pages.length} 頁`);
-    });
-
-    btnDeletePage.addEventListener('click', async () => {
-      if (state.pages.length <= 1) return;
-      const deletedNum = state.currentPageIndex + 1;
-      const deletedPage = state.pages[state.currentPageIndex];
-      state.pages.splice(state.currentPageIndex, 1);
-      const nextIndex = Math.min(state.currentPageIndex, state.pages.length - 1);
-      if (deletedPage?.id) {
-        memoryPagesMap.delete(deletedPage.id);
-        localDelete('note_pages', deletedPage.id);
-        if (isCloudConnected && db && currentUser) {
-          deleteDoc(getPublicDoc('note_pages', deletedPage.id)).catch(() => {});
-        }
-      }
-      await switchToPage(nextIndex);
-      await saveCurrentNoteNow({ forceMetaOnly: true });
-      showToast(`已刪除第 ${deletedNum} 頁`);
-    });
-
-    btnUndo.addEventListener('click', () => {
-      const page = getCurrentPage();
-      if (page) restoreHistory(page.historyIndex - 1);
-    });
-    btnRedo.addEventListener('click', () => {
-      const page = getCurrentPage();
-      if (page) restoreHistory(page.historyIndex + 1);
     });
 
     // =========================================================================
-    // 4.5 筆記管理與編輯歷史紀錄彈窗互動
-    // =========================================================================
-    const notesModal = document.getElementById('notes-modal');
-    const inputNoteName = document.getElementById('input-note-name');
-    const notesListEl = document.getElementById('notes-list');
-    const notesCountLabel = document.getElementById('notes-count-label');
-    const revisionsListEl = document.getElementById('revisions-list');
-    const revisionsCountLabel = document.getElementById('revisions-count-label');
-    const noteFileInput = document.getElementById('note-file-input');
-    const tabNotesList = document.getElementById('tab-notes-list');
-    const tabRevisionsList = document.getElementById('tab-revisions-list');
-    const panelNotesList = document.getElementById('panel-notes-list');
-    const panelRevisionsList = document.getElementById('panel-revisions-list');
-
-    function setNotesModalTab(tabName) {
-      if (tabName === 'revisions') {
-        tabRevisionsList.classList.add('bg-blue-600', 'text-white');
-        tabRevisionsList.classList.remove('text-slate-600', 'hover:bg-slate-100');
-        tabNotesList.classList.remove('bg-blue-600', 'text-white');
-        tabNotesList.classList.add('text-slate-600', 'hover:bg-slate-100');
-        panelNotesList.classList.add('hidden');
-        panelRevisionsList.classList.remove('hidden');
-        renderRevisionsList();
-      } else {
-        tabNotesList.classList.add('bg-blue-600', 'text-white');
-        tabNotesList.classList.remove('text-slate-600', 'hover:bg-slate-100');
-        tabRevisionsList.classList.remove('bg-blue-600', 'text-white');
-        tabRevisionsList.classList.add('text-slate-600', 'hover:bg-slate-100');
-        panelRevisionsList.classList.add('hidden');
-        panelNotesList.classList.remove('hidden');
-        renderNotesList();
-      }
-    }
-
-    tabNotesList.addEventListener('click', () => setNotesModalTab('notes'));
-    tabRevisionsList.addEventListener('click', () => setNotesModalTab('revisions'));
-
-    async function loadNoteIntoEditor(noteMeta, noticeText = '', preloadedPages = null) {
-      state.currentNoteId = noteMeta.id;
-      state.currentNoteName = noteMeta.name || getTodayDateName();
-
-      if (Array.isArray(preloadedPages) && preloadedPages.length > 0) {
-        state.pages = preloadedPages.map((p) => {
-          const emptyJson = JSON.stringify({ version: fabric.version, objects: [] });
-          const cJson = p.canvasJson || emptyJson;
-          const bgIdx = typeof p.bgIndex === 'number' ? p.bgIndex : 0;
-          const pageObj = createBlankPage(bgIdx, p.id, true);
-          pageObj.history = [cJson];
-          pageObj.historyIndex = 0;
-          return pageObj;
-        });
-      } else {
-        const pageIds = Array.isArray(noteMeta.pageIds) && noteMeta.pageIds.length > 0
-          ? noteMeta.pageIds
-          : [`page_${Date.now()}`];
-        state.pages = pageIds.map((pid) => createBlankPage(0, pid, false));
-      }
-
-      const safePageIndex = Math.max(0, Math.min(noteMeta.currentPageIndex || 0, state.pages.length - 1));
-      state.currentPageIndex = safePageIndex;
-
-      const targetPage = getCurrentPage();
-      if (!targetPage.isLoaded) {
-        const pData = await fetchPageRecord(targetPage.id);
-        if (pData) {
-          targetPage.bgIndex = typeof pData.bgIndex === 'number' ? pData.bgIndex : 0;
-          targetPage.history = [pData.canvasJson || JSON.stringify({ version: fabric.version, objects: [] })];
-          targetPage.historyIndex = 0;
-        }
-        targetPage.isLoaded = true;
-      }
-
-      updateAutoSaveBadge('saved');
-      applyBackgroundMode(targetPage.bgIndex);
-      updatePageControls();
-
-      const targetJson = targetPage.history[0];
-      lastSavedPageHash = quickHash(`${targetPage.bgIndex || 0}|${targetJson}`);
-
-      safeLoadCanvasJson(targetJson, () => {
-        subscribeToActivePage(targetPage.id);
-        const globalState = {
-          id: 'global',
-          lastNoteId: state.currentNoteId,
-          lastPageIndex: state.currentPageIndex,
-          updatedAt: Date.now(),
-          updatedBySession: deviceSessionId
-        };
-        localPut('app_state', globalState);
-        if (isCloudConnected && db && currentUser) {
-          setDoc(getPublicDoc('app_state', 'global'), globalState).catch(() => {});
-        }
-        if (noticeText) showToast(noticeText);
-      });
-    }
-
-    function generateUniqueTodayName() {
-      const base = getTodayDateName();
-      const names = new Set(cachedNotes.map((n) => n.name));
-      if (!names.has(base)) return base;
-      let suffix = 2;
-      while (names.has(`${base} (${suffix})`)) suffix++;
-      return `${base} (${suffix})`;
-    }
-
-    function renderNotesList() {
-      pendingDeleteNoteId = null;
-      const notes = [...cachedNotes].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-      notesCountLabel.textContent = `共 ${notes.length} 份`;
-      notesListEl.innerHTML = '';
-
-      if (notes.length === 0) {
-        notesListEl.innerHTML = '<p class="text-sm text-slate-400 py-6 text-center">尚無已儲存的筆記紀錄</p>';
-        return;
-      }
-
-      notes.forEach((note) => {
-        const isCurrent = note.id === state.currentNoteId;
-        const pageCount = Array.isArray(note.pageIds) ? note.pageIds.length : (note.pageCount || 1);
-
-        const row = document.createElement('div');
-        row.className = `flex items-center justify-between gap-2 p-3 rounded-2xl border transition-colors ${
-          isCurrent ? 'bg-blue-50/80 border-blue-200' : 'bg-white border-slate-200 hover:bg-slate-50'
-        }`;
-
-        const infoBtn = document.createElement('button');
-        infoBtn.className = 'flex-1 text-left min-w-0 cursor-pointer';
-        infoBtn.innerHTML = `
-          <div class="flex items-center gap-2">
-            <span class="font-semibold text-sm text-slate-800 truncate">${note.name || '未命名筆記'}</span>
-            ${isCurrent ? '<span class="px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-semibold shrink-0">目前編輯中</span>' : ''}
-          </div>
-          <div class="text-xs text-slate-500 mt-0.5">
-            共 ${pageCount} 頁 · 最後更新 ${formatDateTime(note.updatedAt || Date.now())}
-          </div>
-        `;
-        infoBtn.addEventListener('click', async () => {
-          if (note.id === state.currentNoteId) {
-            notesModal.classList.add('hidden');
-            return;
-          }
-          await saveCurrentNoteNow({ recordRevision: true });
-          await loadNoteIntoEditor(note, `已切換至筆記：${note.name}`);
-          notesModal.classList.add('hidden');
-        });
-
-        row.appendChild(infoBtn);
-
-        if (notes.length > 1) {
-          const delBtn = document.createElement('button');
-          delBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0';
-          delBtn.textContent = '刪除';
-          delBtn.addEventListener('click', async () => {
-            if (pendingDeleteNoteId !== note.id) {
-              pendingDeleteNoteId = note.id;
-              delBtn.textContent = '確認刪除？';
-              delBtn.classList.add('bg-rose-600', 'text-white', 'hover:bg-rose-700');
-              delBtn.classList.remove('text-rose-600', 'hover:bg-rose-50');
-              return;
-            }
-            cachedNotes = cachedNotes.filter((n) => n.id !== note.id);
-            await localDelete('notes', note.id);
-            if (isCloudConnected && db && currentUser) {
-              deleteDoc(getPublicDoc('notes', note.id)).catch(() => {});
-            }
-            if (Array.isArray(note.pageIds)) {
-              note.pageIds.forEach((pid) => {
-                memoryPagesMap.delete(pid);
-                localDelete('note_pages', pid);
-                if (isCloudConnected && db && currentUser) {
-                  deleteDoc(getPublicDoc('note_pages', pid)).catch(() => {});
-                }
-              });
-            }
-            if (note.id === state.currentNoteId) {
-              if (cachedNotes.length > 0) {
-                await loadNoteIntoEditor(cachedNotes[0], `已刪除筆記，並切換至 ${cachedNotes[0].name}`);
-              }
-            } else {
-              showToast(`已刪除筆記：${note.name}`);
-            }
-            renderNotesList();
-          });
-          row.appendChild(delBtn);
-        }
-
-        notesListEl.appendChild(row);
-      });
-    }
-
-    function renderRevisionsList() {
-      const noteRevs = cachedRevisions.filter((r) => r.noteId === state.currentNoteId);
-      revisionsCountLabel.textContent = `共 ${noteRevs.length} 筆`;
-      revisionsListEl.innerHTML = '';
-
-      if (noteRevs.length === 0) {
-        revisionsListEl.innerHTML = '<p class="text-sm text-slate-400 py-6 text-center">尚無編輯歷史紀錄，貼圖或書寫後會自動保存版本</p>';
-        return;
-      }
-
-      noteRevs.forEach((rev, index) => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors';
-
-        const left = document.createElement('div');
-        left.className = 'min-w-0 flex-1';
-        left.innerHTML = `
-          <div class="flex items-center gap-2">
-            <span class="font-semibold text-sm text-slate-800">${formatDateTime(rev.savedAt || Date.now(), true)}</span>
-            ${index === 0 ? '<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-semibold">最新</span>' : ''}
-          </div>
-          <div class="text-xs text-slate-500 mt-0.5 truncate">
-            第 ${rev.pageNumber || 1} 頁 · ${rev.summary || '已儲存狀態'}
-          </div>
-        `;
-
-        const loadBtn = document.createElement('button');
-        loadBtn.className = 'px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors cursor-pointer shrink-0';
-        loadBtn.textContent = '載入編輯';
-        loadBtn.addEventListener('click', () => {
-          const page = getCurrentPage();
-          if (!page) return;
-          const revJson = rev.canvasJson || JSON.stringify({ version: fabric.version, objects: [] });
-          page.bgIndex = typeof rev.bgIndex === 'number' ? rev.bgIndex : 0;
-          applyBackgroundMode(page.bgIndex);
-
-          safeLoadCanvasJson(revJson, () => {
-            saveHistory();
-            notesModal.classList.add('hidden');
-            showToast(`已載入 ${formatDateTime(rev.savedAt, true)} 的編輯紀錄`);
-          });
-        });
-
-        row.appendChild(left);
-        row.appendChild(loadBtn);
-        revisionsListEl.appendChild(row);
-      });
-    }
-
-    async function openNotesModal() {
-      await saveCurrentNoteNow({ recordRevision: true });
-      inputNoteName.value = state.currentNoteName || getTodayDateName();
-      updateSyncModeUI();
-      setNotesModalTab('notes');
-      notesModal.classList.remove('hidden');
-    }
-
-    document.getElementById('btn-notes').addEventListener('click', openNotesModal);
-    document.getElementById('btn-current-note-badge').addEventListener('click', openNotesModal);
-    document.getElementById('btn-notes-close').addEventListener('click', () => notesModal.classList.add('hidden'));
-
-    document.getElementById('btn-save-note-name').addEventListener('click', async () => {
-      const nextName = inputNoteName.value.trim();
-      if (!nextName) {
-        showToast('檔名不能為空，已保留原名稱');
-        inputNoteName.value = state.currentNoteName;
-        return;
-      }
-      state.currentNoteName = nextName;
-      await saveCurrentNoteNow({ forceMetaOnly: true });
-      renderNotesList();
-      showToast(`筆記檔名已更新為「${nextName}」`);
-    });
-
-    document.getElementById('btn-new-note').addEventListener('click', async () => {
-      await saveCurrentNoteNow({ recordRevision: true });
-      const newName = generateUniqueTodayName();
-      const firstPage = createBlankPage(0);
-      const now = Date.now();
-      const newNoteMeta = {
-        id: `note_${now}`,
-        name: newName,
-        updatedAt: now,
-        currentPageIndex: 0,
-        pageIds: [firstPage.id],
-        pageCount: 1,
-        updatedBySession: deviceSessionId
-      };
-      const firstPageRecord = {
-        id: firstPage.id,
-        noteId: newNoteMeta.id,
-        bgIndex: 0,
-        canvasJson: firstPage.history[0],
-        updatedAt: now,
-        updatedBySession: deviceSessionId
-      };
-
-      memoryPagesMap.set(firstPage.id, firstPageRecord);
-      await localPut('note_pages', firstPageRecord);
-      upsertCachedNote(newNoteMeta);
-      await localPut('notes', newNoteMeta);
-
-      if (isCloudConnected && db && currentUser) {
-        try {
-          await setDoc(getPublicDoc('note_pages', firstPage.id), firstPageRecord);
-          await setDoc(getPublicDoc('notes', newNoteMeta.id), newNoteMeta);
-        } catch (err) {
-          console.warn('雲端建立新筆記失敗，已存於本機:', err);
-        }
-      }
-      await loadNoteIntoEditor(newNoteMeta, `已建立新筆記：${newName}`, [firstPageRecord]);
-      notesModal.classList.add('hidden');
-    });
-
-    // 以日期檔名匯出 .json 筆記檔（自動打包全部頁面）
-    document.getElementById('btn-export-note-file').addEventListener('click', async () => {
-      try {
-        await saveCurrentNoteNow({ recordRevision: true });
-        const exportedPages = [];
-        for (let i = 0; i < state.pages.length; i++) {
-          const p = state.pages[i];
-          let cJson = p.history[p.historyIndex];
-          let bgIdx = p.bgIndex || 0;
-          if (i === state.currentPageIndex) {
-            cJson = JSON.stringify(canvas.toJSON(SERIALIZE_PROPS));
-          } else if (!p.isLoaded) {
-            const pData = await fetchPageRecord(p.id);
-            if (pData) {
-              cJson = pData.canvasJson || cJson;
-              bgIdx = typeof pData.bgIndex === 'number' ? pData.bgIndex : 0;
-            }
-          }
-          exportedPages.push({ bgIndex: bgIdx, canvasJson: cJson });
-        }
-        const payload = {
-          id: state.currentNoteId,
-          name: state.currentNoteName || getTodayDateName(),
-          updatedAt: Date.now(),
-          currentPageIndex: state.currentPageIndex,
-          pages: exportedPages
-        };
-        const safeFileName = payload.name.replace(/[\\/:*?"<>|]/g, '_');
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${safeFileName}.json`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        // 延遲釋放 Blob URL，確保瀏覽器順利完成下載
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-        showToast(`已匯出筆記檔：${safeFileName}.json`);
-      } catch (err) {
-        console.error('匯出筆記檔失敗:', err);
-        showToast('匯出筆記檔時發生錯誤，請稍後再試');
-      }
-    });
-
-    // 匯入先前備份的 .json 筆記檔（本機與雲端皆完整支援）
-    document.getElementById('btn-import-note-file').addEventListener('click', () => noteFileInput.click());
-    noteFileInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          if (!parsed || !Array.isArray(parsed.pages) || parsed.pages.length === 0) {
-            showToast('匯入失敗：這不是有效的黑熊數學筆記檔案');
-            return;
-          }
-          await saveCurrentNoteNow({ recordRevision: true });
-          const now = Date.now();
-          const importedName = parsed.name || file.name.replace(/\.json$/i, '') || getTodayDateName();
-          const noteId = `note_${now}`;
-          const pageIds = [];
-          const preloadedPages = [];
-
-          for (let i = 0; i < parsed.pages.length; i++) {
-            const p = parsed.pages[i];
-            const pid = `page_${now}_${i}_${Math.random().toString(36).slice(2, 6)}`;
-            pageIds.push(pid);
-            const canvasJson = typeof p.canvasJson === 'string'
-              ? p.canvasJson
-              : JSON.stringify(p.canvasJson || { version: fabric.version, objects: [] });
-
-            const pageRecord = {
-              id: pid,
-              noteId,
-              bgIndex: typeof p.bgIndex === 'number' ? p.bgIndex : 0,
-              canvasJson,
-              updatedAt: now,
-              updatedBySession: deviceSessionId
-            };
-            preloadedPages.push(pageRecord);
-            memoryPagesMap.set(pid, pageRecord);
-            await localPut('note_pages', pageRecord);
-
-            if (isCloudConnected && db && currentUser && canvasJson.length <= 920000) {
-              try {
-                await setDoc(getPublicDoc('note_pages', pid), pageRecord);
-              } catch (cloudErr) {
-                console.warn(`第 ${i + 1} 頁同步雲端失敗，已保留於本機:`, cloudErr);
-              }
-            }
-          }
-
-          const importedMeta = {
-            id: noteId,
-            name: importedName,
-            updatedAt: now,
-            currentPageIndex: Math.max(0, Math.min(parsed.currentPageIndex || 0, pageIds.length - 1)),
-            pageIds,
-            pageCount: pageIds.length,
-            updatedBySession: deviceSessionId
-          };
-          upsertCachedNote(importedMeta);
-          await localPut('notes', importedMeta);
-
-          if (isCloudConnected && db && currentUser) {
-            setDoc(getPublicDoc('notes', noteId), importedMeta).catch(() => {});
-          }
-
-          await loadNoteIntoEditor(importedMeta, `已成功載入筆記：${importedName}`, preloadedPages);
-          notesModal.classList.add('hidden');
-        } catch (err) {
-          console.error('匯入筆記失敗:', err);
-          showToast('讀取筆記檔案失敗，請確認檔案格式正確');
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    });
-
-    // =========================================================================
-    // 5. 繪圖與選取工具切換、筆刷次工具列
+    // 5. 繪圖與選取工具切換、筆刷與圖形次工具列
     // =========================================================================
     const toolBtns = document.querySelectorAll('.tool-btn');
     const sizeBtns = document.querySelectorAll('.size-btn');
+    const shapeTypeBtns = document.querySelectorAll('.shape-type-btn');
+    const shapeSizeBtns = document.querySelectorAll('.shape-size-btn');
+    const btnShapeFill = document.getElementById('btn-shape-fill');
+
+    function hexToSoftRgba(hex, alpha = 0.16) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function renderShapeControls() {
+      shapeTypeBtns.forEach((btn) => {
+        const isActive = btn.dataset.shape === state.shapeType;
+        btn.className = `shape-type-btn flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+          isActive
+            ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+        }`;
+      });
+
+      shapeColorSwatchesEl.innerHTML = '';
+      PEN_COLORS.forEach((c) => {
+        const btn = document.createElement('button');
+        const isActive = state.shapeColor === c.value;
+        btn.title = c.name;
+        btn.className = `w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${
+          isActive ? 'scale-110 border-blue-500 ring-2 ring-blue-200' : 'border-slate-200 hover:scale-105'
+        }`;
+        btn.style.backgroundColor = c.value;
+        btn.addEventListener('click', () => {
+          state.shapeColor = c.value;
+          renderShapeControls();
+        });
+        shapeColorSwatchesEl.appendChild(btn);
+      });
+
+      shapeSizeBtns.forEach((btn) => {
+        const isActive = btn.dataset.shapeSize === state.shapeSize;
+        btn.className = `shape-size-btn px-2 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+          isActive
+            ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+        }`;
+      });
+
+      btnShapeFill.textContent = state.shapeFilled ? '半透明填色' : '空心';
+      btnShapeFill.className = `px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+        state.shapeFilled
+          ? 'bg-blue-50 text-blue-700 border-blue-300'
+          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+      }`;
+    }
+
+    shapeTypeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.shapeType = btn.dataset.shape;
+        renderShapeControls();
+      });
+    });
+
+    shapeSizeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.shapeSize = btn.dataset.shapeSize;
+        renderShapeControls();
+      });
+    });
+
+    btnShapeFill.addEventListener('click', () => {
+      state.shapeFilled = !state.shapeFilled;
+      renderShapeControls();
+    });
 
     function renderColorSwatches() {
       const palette = state.tool === 'highlighter' ? HIGHLIGHTER_COLORS : PEN_COLORS;
@@ -1827,10 +1536,10 @@
 
       toolBtns.forEach((btn) => {
         const isActive = btn.dataset.tool === toolName;
-        btn.className = `tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer ${
+        btn.className = `tool-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
           isActive
-            ? 'bg-white text-blue-600 shadow-2xs'
-            : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+            ? 'bg-blue-600 text-white shadow-sm'
+            : 'text-slate-700 hover:text-slate-900 hover:bg-white/80'
         }`;
       });
 
@@ -1842,10 +1551,22 @@
         applyBrushSettings();
         renderColorSwatches();
         updateSizeButtons();
+        if (brushSubbarTitle) {
+          brushSubbarTitle.textContent = toolName === 'highlighter' ? '螢光筆設定' : '畫筆設定';
+        }
         brushSubbar.classList.remove('hidden');
+        shapeSubbar.classList.add('hidden');
+      } else if (toolName === 'shape') {
+        canvas.isDrawingMode = false;
+        canvas.discardActiveObject();
+        brushSubbar.classList.add('hidden');
+        shapeSubbar.classList.remove('hidden');
+        boardWrapper.classList.add('cursor-eraser');
+        renderShapeControls();
       } else {
         canvas.isDrawingMode = false;
         brushSubbar.classList.add('hidden');
+        shapeSubbar.classList.add('hidden');
         if (toolName === 'eraser') {
           canvas.discardActiveObject();
           boardWrapper.classList.add('cursor-eraser');
@@ -1857,8 +1578,30 @@
       updateSelectionSubbar();
     }
 
+    // 收合／展開第二層繪圖工具列（需要更大畫面時使用）
+    let isToolbarCollapsed = false;
+    if (btnToggleToolbar && toolbarRow2) {
+      btnToggleToolbar.addEventListener('click', () => {
+        isToolbarCollapsed = !isToolbarCollapsed;
+        toolbarRow2.classList.toggle('hidden', isToolbarCollapsed);
+        if (isToolbarCollapsed) {
+          brushSubbar.classList.add('hidden');
+          shapeSubbar.classList.add('hidden');
+          btnToggleToolbar.innerHTML = '<i data-lucide="chevron-down" class="w-4 h-4"></i>';
+        } else {
+          if (state.tool === 'pen' || state.tool === 'highlighter') brushSubbar.classList.remove('hidden');
+          if (state.tool === 'shape') shapeSubbar.classList.remove('hidden');
+          btnToggleToolbar.innerHTML = '<i data-lucide="chevron-up" class="w-4 h-4"></i>';
+        }
+        lucide.createIcons();
+      });
+    }
+
+    // 綁定工具列按鈕與筆刷粗細切換事件
     toolBtns.forEach((btn) => {
-      btn.addEventListener('click', () => setTool(btn.dataset.tool));
+      btn.addEventListener('click', () => {
+        setTool(btn.dataset.tool);
+      });
     });
 
     sizeBtns.forEach((btn) => {
@@ -1874,73 +1617,189 @@
     });
 
     // =========================================================================
-    // 6. 筆跡專用橡皮擦（只擦除手寫線條，保護題目圖片）與繪圖事件
+    // 6. 筆跡橡皮擦（保護題目圖片）與國小常用幾何圖形繪製
     // =========================================================================
     let isErasing = false;
     let erasedDuringStroke = false;
+    let isDrawingShape = false;
+    let shapeStartPt = null;
+    let activeShapeObj = null;
+
+    const SHAPE_STROKE_WIDTHS = { small: 2.5, medium: 4, large: 6.5 };
+
+    function getShapeStyle() {
+      return {
+        stroke: state.shapeColor,
+        strokeWidth: SHAPE_STROKE_WIDTHS[state.shapeSize] || 4,
+        fill: state.shapeFilled && state.shapeType !== 'line'
+          ? hexToSoftRgba(state.shapeColor, 0.16)
+          : 'transparent',
+        strokeUniform: true,
+        selectable: false,
+        evented: false,
+        customType: 'mathShape'
+      };
+    }
+
+    function buildShapeObject(type, x1, y1, x2, y2) {
+      const style = getShapeStyle();
+      const left = Math.min(x1, x2);
+      const top = Math.min(y1, y2);
+      const w = Math.max(2, Math.abs(x2 - x1));
+      const h = Math.max(2, Math.abs(y2 - y1));
+
+      if (type === 'line') {
+        return new fabric.Line([x1, y1, x2, y2], {
+          ...style,
+          fill: undefined
+        });
+      }
+
+      if (type === 'square') {
+        const side = Math.max(w, h);
+        const sqLeft = x2 >= x1 ? x1 : x1 - side;
+        const sqTop = y2 >= y1 ? y1 : y1 - side;
+        return new fabric.Rect({ ...style, left: sqLeft, top: sqTop, width: side, height: side });
+      }
+
+      if (type === 'rect') {
+        return new fabric.Rect({ ...style, left, top, width: w, height: h });
+      }
+
+      if (type === 'circle') {
+        const diameter = Math.max(w, h);
+        const cLeft = x2 >= x1 ? x1 : x1 - diameter;
+        const cTop = y2 >= y1 ? y1 : y1 - diameter;
+        return new fabric.Circle({ ...style, left: cLeft, top: cTop, radius: diameter / 2 });
+      }
+
+      if (type === 'triangle') {
+        return new fabric.Triangle({ ...style, left, top, width: w, height: h });
+      }
+
+      if (type === 'rightTriangle') {
+        const pts = [
+          { x: 0, y: 0 },
+          { x: 0, y: h },
+          { x: w, y: h }
+        ];
+        return new fabric.Polygon(pts, { ...style, left, top });
+      }
+
+      if (type === 'parallelogram') {
+        const skew = Math.min(w * 0.25, 48);
+        const pts = [
+          { x: skew, y: 0 },
+          { x: w, y: 0 },
+          { x: w - skew, y: h },
+          { x: 0, y: h }
+        ];
+        return new fabric.Polygon(pts, { ...style, left, top });
+      }
+
+      if (type === 'trapezoid') {
+        const inset = Math.min(w * 0.2, 40);
+        const pts = [
+          { x: inset, y: 0 },
+          { x: w - inset, y: 0 },
+          { x: w, y: h },
+          { x: 0, y: h }
+        ];
+        return new fabric.Polygon(pts, { ...style, left, top });
+      }
+
+      return new fabric.Rect({ ...style, left, top, width: w, height: h });
+    }
 
     function eraseAtPointer(pointer) {
-      const radius = 16;
-      const paths = canvas.getObjects('path');
-      let removedAny = false;
-
-      paths.forEach((p) => {
-        const br = p.getBoundingRect(true);
-        const withinBox =
-          pointer.x >= br.left - radius &&
-          pointer.x <= br.left + br.width + radius &&
-          pointer.y >= br.top - radius &&
-          pointer.y <= br.top + br.height + radius;
-
-        if (withinBox) {
-          canvas.remove(p);
-          removedAny = true;
-        }
+      const hitRadius = 14;
+      const targets = canvas.getObjects().filter((obj) => {
+        if (obj.customType === 'questionImage' || obj.type === 'image') return false;
+        const rect = obj.getBoundingRect(true, true);
+        return (
+          pointer.x >= rect.left - hitRadius &&
+          pointer.x <= rect.left + rect.width + hitRadius &&
+          pointer.y >= rect.top - hitRadius &&
+          pointer.y <= rect.top + rect.height + hitRadius
+        );
       });
 
-      if (removedAny) {
+      if (targets.length > 0) {
+        targets.forEach((obj) => canvas.remove(obj));
         erasedDuringStroke = true;
         canvas.requestRenderAll();
       }
     }
 
     canvas.on('mouse:down', (opt) => {
-      if (state.tool !== 'eraser') return;
-      isErasing = true;
-      erasedDuringStroke = false;
-      eraseAtPointer(canvas.getPointer(opt.e));
+      const pointer = canvas.getPointer(opt.e);
+      if (state.tool === 'eraser') {
+        isErasing = true;
+        erasedDuringStroke = false;
+        eraseAtPointer(pointer);
+      } else if (state.tool === 'shape') {
+        isDrawingShape = true;
+        shapeStartPt = { x: pointer.x, y: pointer.y };
+        activeShapeObj = buildShapeObject(state.shapeType, pointer.x, pointer.y, pointer.x + 2, pointer.y + 2);
+        canvas.add(activeShapeObj);
+        canvas.requestRenderAll();
+      }
     });
 
     canvas.on('mouse:move', (opt) => {
-      if (!isErasing || state.tool !== 'eraser') return;
-      eraseAtPointer(canvas.getPointer(opt.e));
+      const pointer = canvas.getPointer(opt.e);
+      if (state.tool === 'eraser' && isErasing) {
+        eraseAtPointer(pointer);
+      } else if (state.tool === 'shape' && isDrawingShape && shapeStartPt) {
+        if (activeShapeObj) {
+          canvas.remove(activeShapeObj);
+        }
+        activeShapeObj = buildShapeObject(state.shapeType, shapeStartPt.x, shapeStartPt.y, pointer.x, pointer.y);
+        canvas.add(activeShapeObj);
+        canvas.requestRenderAll();
+      }
     });
 
-    canvas.on('mouse:up', () => {
-      if (!isErasing) return;
-      isErasing = false;
-      if (erasedDuringStroke) {
-        erasedDuringStroke = false;
+    canvas.on('mouse:up', (opt) => {
+      if (state.tool === 'eraser' && isErasing) {
+        isErasing = false;
+        if (erasedDuringStroke) {
+          erasedDuringStroke = false;
+          saveHistory();
+        }
+      } else if (state.tool === 'shape' && isDrawingShape && shapeStartPt) {
+        isDrawingShape = false;
+        const pointer = canvas.getPointer(opt.e);
+        const dx = Math.abs(pointer.x - shapeStartPt.x);
+        const dy = Math.abs(pointer.y - shapeStartPt.y);
+
+        // 若僅輕點畫布，自動放置標準大小的幾何圖形
+        if (dx < 10 && dy < 10) {
+          if (activeShapeObj) canvas.remove(activeShapeObj);
+          const defW = state.shapeType === 'rect' || state.shapeType === 'parallelogram' || state.shapeType === 'trapezoid' ? 160 : 120;
+          const defH = state.shapeType === 'line' ? 0 : 110;
+          activeShapeObj = buildShapeObject(
+            state.shapeType,
+            shapeStartPt.x - defW / 2,
+            shapeStartPt.y - defH / 2,
+            shapeStartPt.x + defW / 2,
+            shapeStartPt.y + defH / 2
+          );
+          canvas.add(activeShapeObj);
+        }
+
+        if (activeShapeObj) {
+          activeShapeObj.setCoords();
+        }
+        activeShapeObj = null;
+        shapeStartPt = null;
+        canvas.requestRenderAll();
         saveHistory();
       }
     });
 
-    canvas.on('path:created', (e) => {
-      if (e.path) {
-        e.path.set({
-          selectable: state.tool === 'select',
-          evented: state.tool === 'select'
-        });
-      }
-      saveHistory();
-    });
-
-    canvas.on('object:modified', () => {
-      saveHistory();
-    });
-
     // =========================================================================
-    // 7. 選取物件快捷列（鎖定位置、重設大小、刪除）
+    // 7. 物件選取快捷列（鎖定位置、重設大小、刪除）與畫布歷史監聽
     // =========================================================================
     const btnLockObj = document.getElementById('btn-lock-obj');
     const lockText = document.getElementById('lock-text');
@@ -1955,84 +1814,108 @@
       }
 
       selectionSubbar.classList.remove('hidden');
-      const isLocked = Boolean(activeObj.lockMovementX);
+      const isLocked = Boolean(activeObj.lockMovementX && activeObj.lockMovementY);
       lockText.textContent = isLocked ? '解除鎖定' : '鎖定位置';
-      btnResetSize.classList.toggle('hidden', activeObj.customType !== 'questionImage');
+      btnLockObj.innerHTML = isLocked
+        ? '<i data-lucide="unlock" class="w-3.5 h-3.5"></i><span id="lock-text">解除鎖定</span>'
+        : '<i data-lucide="lock" class="w-3.5 h-3.5"></i><span id="lock-text">鎖定位置</span>';
+
+      // 只有題目圖片顯示「重設大小」按鈕
+      const isQuestionImg = activeObj.customType === 'questionImage' && typeof activeObj.origScaleX === 'number';
+      btnResetSize.classList.toggle('hidden', !isQuestionImg);
+      lucide.createIcons();
     }
+
+    btnLockObj.addEventListener('click', () => {
+      const activeObj = canvas.getActiveObject();
+      if (!activeObj) return;
+      const nextLocked = !(activeObj.lockMovementX && activeObj.lockMovementY);
+      activeObj.set({
+        lockMovementX: nextLocked,
+        lockMovementY: nextLocked,
+        lockScalingX: nextLocked,
+        lockScalingY: nextLocked,
+        lockRotation: nextLocked,
+        hasControls: !nextLocked
+      });
+      canvas.requestRenderAll();
+      updateSelectionSubbar();
+      saveHistory();
+      showToast(nextLocked ? '已鎖定位置，寫字時不會誤觸移動' : '已解除鎖定，可自由拖曳與縮放');
+    });
+
+    btnResetSize.addEventListener('click', () => {
+      const activeObj = canvas.getActiveObject();
+      if (!activeObj || typeof activeObj.origScaleX !== 'number') return;
+      activeObj.set({
+        scaleX: activeObj.origScaleX,
+        scaleY: activeObj.origScaleY,
+        angle: 0
+      });
+      activeObj.setCoords();
+      canvas.requestRenderAll();
+      saveHistory();
+      showToast('已重設圖片大小');
+    });
+
+    btnDeleteObj.addEventListener('click', () => {
+      const activeObjects = canvas.getActiveObjects();
+      if (!activeObjects || activeObjects.length === 0) return;
+      canvas.discardActiveObject();
+      activeObjects.forEach((obj) => canvas.remove(obj));
+      canvas.requestRenderAll();
+      updateSelectionSubbar();
+      saveHistory();
+      showToast('已刪除選取項目');
+    });
+
+    canvas.on('path:created', () => {
+      saveHistory();
+    });
+
+    canvas.on('object:modified', () => {
+      saveHistory();
+    });
 
     canvas.on('selection:created', updateSelectionSubbar);
     canvas.on('selection:updated', updateSelectionSubbar);
     canvas.on('selection:cleared', updateSelectionSubbar);
 
-    btnLockObj.addEventListener('click', () => {
-      const activeObj = canvas.getActiveObject();
-      if (!activeObj) return;
-      const nextLock = !activeObj.lockMovementX;
-      activeObj.set({
-        lockMovementX: nextLock,
-        lockMovementY: nextLock,
-        lockScalingX: nextLock,
-        lockScalingY: nextLock,
-        lockRotation: nextLock,
-        hasControls: !nextLock
-      });
-      canvas.requestRenderAll();
-      updateSelectionSubbar();
-      saveHistory();
-      showToast(nextLock ? '已鎖定位置，寫字時不會誤觸移動' : '已解除鎖定，可自由拖曳與縮放');
-    });
-
-    btnResetSize.addEventListener('click', () => {
-      const activeObj = canvas.getActiveObject();
-      if (!activeObj || activeObj.customType !== 'questionImage') return;
-      const origX = activeObj.origScaleX || 1;
-      const origY = activeObj.origScaleY || 1;
-      activeObj.set({ scaleX: origX, scaleY: origY, angle: 0 });
-      activeObj.center();
-      if (activeObj.top < 88) activeObj.set({ top: 88 });
-      activeObj.setCoords();
-      canvas.requestRenderAll();
-      saveHistory();
-      showToast('已重設題目圖片大小與位置');
-    });
-
-    btnDeleteObj.addEventListener('click', () => {
-      const activeObjects = canvas.getActiveObjects();
-      if (activeObjects.length === 0) return;
-      activeObjects.forEach((obj) => canvas.remove(obj));
-      canvas.discardActiveObject();
-      canvas.requestRenderAll();
-      updateSelectionSubbar();
-      saveHistory();
-      showToast('已刪除選取物件');
-    });
-
     // =========================================================================
-    // 8. 題目圖片貼上與載入邏輯（含智慧壓縮以確保跨裝置雲端秒速同步）
+    // 8. 題目圖片智慧壓縮（兼顧文字清晰度與雲端/本機存取速度）
     // =========================================================================
-    function compressQuestionImage(dataUrl) {
+    function compressQuestionImage(rawDataUrl) {
       return new Promise((resolve) => {
-        const tempImg = new Image();
-        tempImg.onload = () => {
-          const maxDim = 1280;
-          let targetW = tempImg.width;
-          let targetH = tempImg.height;
-          if (targetW > maxDim || targetH > maxDim) {
-            const ratio = Math.min(maxDim / targetW, maxDim / targetH);
-            targetW = Math.round(targetW * ratio);
-            targetH = Math.round(targetH * ratio);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = 1500;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = w;
+            offCanvas.height = h;
+            const ctx = offCanvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+
+            let out = offCanvas.toDataURL('image/jpeg', 0.86);
+            if (out.length > 750000) {
+              out = offCanvas.toDataURL('image/jpeg', 0.72);
+            }
+            resolve(out);
+          } catch {
+            resolve(rawDataUrl);
           }
-          const offCanvas = document.createElement('canvas');
-          offCanvas.width = targetW;
-          offCanvas.height = targetH;
-          const ctx = offCanvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, targetW, targetH);
-          ctx.drawImage(tempImg, 0, 0, targetW, targetH);
-          resolve(offCanvas.toDataURL('image/jpeg', 0.8));
         };
-        tempImg.onerror = () => resolve(dataUrl);
-        tempImg.src = dataUrl;
+        img.onerror = () => resolve(rawDataUrl);
+        img.src = rawDataUrl;
       });
     }
 
@@ -2060,20 +1943,22 @@
 
         canvas.add(img);
         img.center();
-        // 稍微往下偏移避開頂部工具列
-        if (img.top < 88) {
-          img.set({ top: 88 });
+        // 稍微往下偏移避開頂部雙層工具列
+        if (img.top < 128) {
+          img.set({ top: 128 });
         }
         img.setCoords();
         canvas.sendToBack(img);
 
-        // 貼上後自動切換到「選取」工具，方便家長立即縮放與調整位置
+        // 貼上後自動切換到「選取」工具，方便立即縮放與調整位置
         setTool('select');
         canvas.setActiveObject(img);
         canvas.requestRenderAll();
         updateSelectionSubbar();
         saveHistory();
-        showToast('題目已貼上！可拖曳角落縮放，調好後按「鎖定位置」再開始講解');
+        // 貼入擷取題目後立即存檔備份
+        saveCurrentNoteNow({ recordRevision: true });
+        showToast('已放入當前筆記！可拖曳角落縮放，調好後按「鎖定位置」再開始講解');
       });
     }
 
@@ -2088,23 +1973,22 @@
     }
 
     // =========================================================================
-    // 9. 擷取網頁題目 (getDisplayMedia 指定分頁 + 全螢幕互動裁切視窗)
+    // 9. 指定瀏覽器分頁擷取與裁切視窗 (Tab Capture & Cropping Modal)
     // =========================================================================
     const btnCapture = document.getElementById('btn-capture');
     const cropModal = document.getElementById('crop-modal');
     const cropCanvas = document.getElementById('crop-canvas');
     const cropCtx = cropCanvas.getContext('2d');
-    const cropDimBadge = document.getElementById('crop-dim-badge');
+    const btnCropConfirm = document.getElementById('btn-crop-confirm');
+    const btnCropCancel = document.getElementById('btn-crop-cancel');
     const btnCropRepick = document.getElementById('btn-crop-repick');
     const btnCropFull = document.getElementById('btn-crop-full');
-    const btnCropCancel = document.getElementById('btn-crop-cancel');
-    const btnCropConfirm = document.getElementById('btn-crop-confirm');
-
+    const cropDimBadge = document.getElementById('crop-dim-badge');
     const guideModal = document.getElementById('guide-modal');
     const guideReason = document.getElementById('guide-reason');
 
-    let capturedFullCanvas = null; // 儲存原始高解析度截圖
-    let cropSelection = null;      // { x, y, w, h } 以 cropCanvas 內部像素為單位
+    let capturedFullCanvas = null;
+    let cropSelection = null;
     let isCroppingDrag = false;
     let cropStart = { x: 0, y: 0 };
 
@@ -2120,7 +2004,7 @@
       document.getElementById('file-input').click();
     });
 
-    // 啟動瀏覽器分頁選擇與畫面擷取
+    // 啟動瀏覽器分頁選擇與畫面擷取（支援指定任一瀏覽器分頁並自動容錯降級）
     async function startTabCapture() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
         openGuideModal('您的瀏覽器目前不支援網頁分頁擷取 API，請改用 Chrome / Edge 桌面版，或使用系統截圖快捷鍵後按 Ctrl+V 直接貼上：');
@@ -2128,10 +2012,9 @@
       }
 
       // 優先引導瀏覽器彈出「分頁清單」，並排除白板本身分頁
-      const displayMediaOptions = {
+      const preferredOptions = {
         video: {
-          displaySurface: 'browser',
-          cursor: 'never'
+          displaySurface: 'browser'
         },
         audio: false,
         preferCurrentTab: false,
@@ -2146,33 +2029,64 @@
           if (typeof controller.setFocusBehavior === 'function') {
             controller.setFocusBehavior('no-focus-change');
           }
-          displayMediaOptions.controller = controller;
-        } catch (controllerErr) {
+          preferredOptions.controller = controller;
+        } catch {
           // 忽略不支援的選項，繼續使用標準擷取
         }
       }
 
+      let stream = null;
       try {
-        const stream = await navigator.mediaDevices.getDisplayMedia(displayMediaOptions);
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia(preferredOptions);
+        } catch (optErr) {
+          // 部分瀏覽器（如 Safari / Firefox）不支援進階分頁參數時，自動改用通用參數重試
+          if (optErr && (optErr.name === 'TypeError' || optErr.name === 'OverconstrainedError')) {
+            stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          } else {
+            throw optErr;
+          }
+        }
 
         const video = document.createElement('video');
         video.srcObject = stream;
         video.muted = true;
         video.playsInline = true;
 
-        // 等待影片資料載入並開始播放
-        await new Promise((resolve) => {
-          video.onloadeddata = () => {
-            video.play().then(resolve).catch(resolve);
-          };
-        });
-
-        // 確保至少繪製一個完整影格，避免擷取到空白畫面
-        if (typeof video.requestVideoFrameCallback === 'function') {
-          await new Promise((resolve) => video.requestVideoFrameCallback(() => resolve()));
-        } else {
-          await new Promise((resolve) => setTimeout(resolve, 180));
+        // 等待影片中繼資料就緒並開始播放
+        if (video.readyState < 1) {
+          await new Promise((resolve) => {
+            video.onloadedmetadata = () => resolve();
+          });
         }
+        await video.play().catch(() => {});
+
+        // 確保取得實際有寬高且已繪製完成的影格，避免抓到全黑或空白畫面
+        await new Promise((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          if (typeof video.requestVideoFrameCallback === 'function') {
+            video.requestVideoFrameCallback(() => {
+              if (video.videoWidth > 0 && video.videoHeight > 0) finish();
+              else setTimeout(finish, 180);
+            });
+          } else {
+            const startTs = Date.now();
+            const checkFrame = () => {
+              if ((video.videoWidth > 0 && video.videoHeight > 0) || Date.now() - startTs > 1200) {
+                finish();
+              } else {
+                requestAnimationFrame(checkFrame);
+              }
+            };
+            requestAnimationFrame(checkFrame);
+          }
+          setTimeout(finish, 1500);
+        });
 
         // 將高解析度影格繪製到離屏畫布
         capturedFullCanvas = document.createElement('canvas');
@@ -2182,16 +2096,19 @@
         fullCtx.drawImage(video, 0, 0, capturedFullCanvas.width, capturedFullCanvas.height);
 
         // 擷取完成後立即停止媒體串流，關閉瀏覽器頂部共享提示條
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track) => track.stop());
         video.srcObject = null;
 
         openCropModal();
       } catch (err) {
+        if (stream) {
+          stream.getTracks().forEach((track) => track.stop());
+        }
         const errMsg = (err && err.message ? err.message : '').toLowerCase();
         const isInIframe = window.self !== window.top;
 
         if (errMsg.includes('permissions policy') || errMsg.includes('disallowed') || (isInIframe && err && err.name === 'NotAllowedError')) {
-          openGuideModal('目前網頁正在預覽框（iframe）內執行，瀏覽器安全機制限制了直接擷取其他分頁。建議下載此 HTML 檔案並在瀏覽器獨立分頁開啟使用；現在也可先用系統截圖後按 Ctrl+V 貼上：');
+          openGuideModal('目前網頁正在預覽框（iframe）內執行，瀏覽器安全機制限制了直接擷取其他分頁。建議下載此 HTML 檔案並在 Chrome / Edge 獨立分頁開啟，即可自由指定任一分頁擷取；現在也可先用系統截圖後按 Ctrl+V 貼上：');
         } else if (err && err.name === 'NotAllowedError') {
           openGuideModal('您取消了分頁選擇，或未授權螢幕擷取。您也可以改用系統截圖快捷鍵擷取題目，再回到白板按 Ctrl+V 貼上：');
         } else {
@@ -2306,6 +2223,11 @@
     cropCanvas.addEventListener('touchstart', startCropDrag, { passive: false });
     window.addEventListener('touchmove', moveCropDrag, { passive: false });
     window.addEventListener('touchend', endCropDrag);
+    cropCanvas.addEventListener('dblclick', () => {
+      if (!btnCropConfirm.disabled) {
+        confirmCropSelection();
+      }
+    });
 
     btnCropCancel.addEventListener('click', () => {
       cropModal.classList.add('hidden');
@@ -2496,190 +2418,1021 @@
     });
 
     // =========================================================================
-    // 13. 鍵盤快捷鍵支援 (V / P / H / E / Ctrl+Z / Ctrl+Y / PageUp / PageDown / Delete / Esc)
+    // 12.5 浮動解題倒數計時器邏輯 (1分鐘 / 3分鐘 / 5分鐘 / 10分鐘 / 自訂)
+    // =========================================================================
+    const timerWidget = document.getElementById('timer-widget');
+    const btnTimer = document.getElementById('btn-timer');
+    const btnTimerLabel = document.getElementById('btn-timer-label');
+    const timerDisplay = document.getElementById('timer-display');
+    const timerStatusText = document.getElementById('timer-status-text');
+    const timerProgress = document.getElementById('timer-progress');
+    const btnTimerToggle = document.getElementById('btn-timer-toggle');
+    const timerToggleText = document.getElementById('timer-toggle-text');
+    const btnTimerReset = document.getElementById('btn-timer-reset');
+    const btnTimerMute = document.getElementById('btn-timer-mute');
+    const btnTimerClose = document.getElementById('btn-timer-close');
+    const timerCustomMin = document.getElementById('timer-custom-min');
+    const timerCustomSec = document.getElementById('timer-custom-sec');
+    const btnTimerSetCustom = document.getElementById('btn-timer-set-custom');
+    const timerPresetBtns = document.querySelectorAll('.timer-preset-btn');
+
+    const timerState = {
+      totalSeconds: 180,
+      remainingSeconds: 180,
+      isRunning: false,
+      isMuted: false,
+      intervalId: null
+    };
+
+    let timerAudioCtx = null;
+    let activeTimerOscs = [];
+    let activeTimerMasterGain = null;
+
+    function ensureTimerAudioContext() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!timerAudioCtx || timerAudioCtx.state === 'closed') {
+          timerAudioCtx = new AudioCtx();
+        }
+        if (timerAudioCtx.state === 'suspended') {
+          timerAudioCtx.resume().catch(() => {});
+        }
+        return timerAudioCtx;
+      } catch {
+        return null;
+      }
+    }
+
+    function stopTimerChime() {
+      activeTimerOscs.forEach((osc) => {
+        try {
+          osc.stop();
+          osc.disconnect();
+        } catch {
+          // 忽略已停止的振盪器
+        }
+      });
+      activeTimerOscs = [];
+      if (activeTimerMasterGain) {
+        try {
+          activeTimerMasterGain.disconnect();
+        } catch {
+          // 忽略斷開錯誤
+        }
+        activeTimerMasterGain = null;
+      }
+    }
+
+    function formatTimerText(sec) {
+      const safe = Math.max(0, Math.floor(sec));
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // 時間到響鈴：加大音量並持續約 4.2 秒（共 4 輪清脆鈴聲）
+    function playTimerChime() {
+      if (timerState.isMuted) return;
+      try {
+        stopTimerChime();
+        const ctx = ensureTimerAudioContext();
+        if (!ctx) return;
+
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-10, ctx.currentTime);
+        compressor.knee.setValueAtTime(12, ctx.currentTime);
+        compressor.ratio.setValueAtTime(6, ctx.currentTime);
+
+        const masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(0.9, ctx.currentTime);
+        masterGain.connect(compressor);
+        compressor.connect(ctx.destination);
+        activeTimerMasterGain = masterGain;
+
+        const now = ctx.currentTime + 0.02;
+        const pattern = [1046.5, 1318.51, 1046.5, 1567.98]; // C6, E6, C6, G6
+        const rounds = 4; // 4 輪 × 1.05 秒 ≈ 4.2 秒
+
+        for (let r = 0; r < rounds; r++) {
+          const roundStart = now + r * 1.05;
+          pattern.forEach((freq, idx) => {
+            const startTime = roundStart + idx * 0.16;
+            const duration = idx === pattern.length - 1 ? 0.48 : 0.22;
+
+            // 使用三角波 + 正弦波疊加，讓筆電與平板喇叭聽起來更響亮清晰
+            const triOsc = ctx.createOscillator();
+            const sineOsc = ctx.createOscillator();
+            const noteGain = ctx.createGain();
+
+            triOsc.type = 'triangle';
+            triOsc.frequency.setValueAtTime(freq, startTime);
+            sineOsc.type = 'sine';
+            sineOsc.frequency.setValueAtTime(freq, startTime);
+
+            noteGain.gain.setValueAtTime(0.001, startTime);
+            noteGain.gain.exponentialRampToValueAtTime(0.65, startTime + 0.015);
+            noteGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            triOsc.connect(noteGain);
+            sineOsc.connect(noteGain);
+            noteGain.connect(masterGain);
+
+            triOsc.start(startTime);
+            sineOsc.start(startTime);
+            triOsc.stop(startTime + duration + 0.02);
+            sineOsc.stop(startTime + duration + 0.02);
+
+            activeTimerOscs.push(triOsc, sineOsc);
+          });
+        }
+      } catch {
+        // 忽略自動播放音效限制
+      }
+    }
+
+    function updateTimerUI() {
+      const formatted = formatTimerText(timerState.remainingSeconds);
+      timerDisplay.textContent = formatted;
+      btnTimerLabel.textContent = timerState.isRunning ? formatted : '計時器';
+
+      const pct = timerState.totalSeconds > 0
+        ? Math.max(0, Math.min(100, (timerState.remainingSeconds / timerState.totalSeconds) * 100))
+        : 0;
+      timerProgress.style.width = `${pct}%`;
+
+      timerDisplay.classList.remove('text-slate-800', 'text-amber-600', 'text-rose-600', 'animate-pulse');
+      timerProgress.classList.remove('bg-blue-600', 'bg-amber-500', 'bg-rose-500');
+
+      if (timerState.remainingSeconds === 0 && timerState.totalSeconds > 0) {
+        timerDisplay.classList.add('text-rose-600', 'animate-pulse');
+        timerProgress.classList.add('bg-rose-500');
+        timerStatusText.textContent = '時間到！一起來對答案吧';
+      } else if (timerState.isRunning && timerState.remainingSeconds <= 10) {
+        timerDisplay.classList.add('text-amber-600');
+        timerProgress.classList.add('bg-amber-500');
+        timerStatusText.textContent = '最後倒數衝刺！';
+      } else if (timerState.isRunning) {
+        timerDisplay.classList.add('text-slate-800');
+        timerProgress.classList.add('bg-blue-600');
+        timerStatusText.textContent = '專心解題計時中...';
+      } else {
+        timerDisplay.classList.add('text-slate-800');
+        timerProgress.classList.add('bg-blue-600');
+        timerStatusText.textContent = timerState.remainingSeconds < timerState.totalSeconds ? '已暫停計時' : '選擇時間後按下開始';
+      }
+
+      if (timerState.isRunning) {
+        timerToggleText.textContent = '暫停';
+        btnTimerToggle.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+        btnTimerToggle.classList.add('bg-amber-500', 'hover:bg-amber-600');
+      } else {
+        timerToggleText.textContent = timerState.remainingSeconds === 0 ? '重新開始' : '開始倒數';
+        btnTimerToggle.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+        btnTimerToggle.classList.add('bg-blue-600', 'hover:bg-blue-700');
+      }
+    }
+
+    function stopTimerInterval() {
+      if (timerState.intervalId) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+      }
+      timerState.isRunning = false;
+    }
+
+    function setTimerDuration(minutes, seconds = 0) {
+      stopTimerInterval();
+      stopTimerChime();
+      const total = Math.max(1, (Math.max(0, minutes) * 60) + Math.max(0, Math.min(59, seconds)));
+      timerState.totalSeconds = total;
+      timerState.remainingSeconds = total;
+      timerCustomMin.value = Math.floor(total / 60);
+      timerCustomSec.value = total % 60;
+
+      timerPresetBtns.forEach((btn) => {
+        const isMatch = seconds === 0 && Number(btn.dataset.minutes) === minutes;
+        btn.className = isMatch
+          ? 'timer-preset-btn py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold transition-colors cursor-pointer'
+          : 'timer-preset-btn py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-xs font-semibold transition-colors cursor-pointer';
+      });
+      updateTimerUI();
+    }
+
+    btnTimer.addEventListener('click', () => {
+      timerWidget.classList.toggle('hidden');
+    });
+
+    btnTimerClose.addEventListener('click', () => {
+      timerWidget.classList.add('hidden');
+    });
+
+    timerPresetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mins = Number(btn.dataset.minutes) || 1;
+        setTimerDuration(mins, 0);
+      });
+    });
+
+    btnTimerSetCustom.addEventListener('click', () => {
+      const m = parseInt(timerCustomMin.value, 10) || 0;
+      const s = parseInt(timerCustomSec.value, 10) || 0;
+      if (m === 0 && s === 0) {
+        showToast('請設定大於 0 秒的倒數時間');
+        return;
+      }
+      setTimerDuration(m, s);
+      showToast(`已設定倒數時間為 ${formatTimerText(timerState.totalSeconds)}`);
+    });
+
+    btnTimerToggle.addEventListener('click', () => {
+      stopTimerChime();
+      if (timerState.isRunning) {
+        stopTimerInterval();
+        updateTimerUI();
+        return;
+      }
+      // 在使用者點擊「開始倒數」時預先啟用音效環境，確保倒數結束時能正常發聲
+      ensureTimerAudioContext();
+      if (timerState.remainingSeconds <= 0) {
+        timerState.remainingSeconds = timerState.totalSeconds;
+      }
+      timerState.isRunning = true;
+      updateTimerUI();
+
+      timerState.intervalId = setInterval(() => {
+        timerState.remainingSeconds--;
+        if (timerState.remainingSeconds <= 0) {
+          timerState.remainingSeconds = 0;
+          stopTimerInterval();
+          updateTimerUI();
+          timerWidget.classList.remove('hidden');
+          playTimerChime();
+          showToast('倒數時間到！');
+        } else {
+          updateTimerUI();
+        }
+      }, 1000);
+    });
+
+    btnTimerReset.addEventListener('click', () => {
+      stopTimerInterval();
+      stopTimerChime();
+      timerState.remainingSeconds = timerState.totalSeconds;
+      updateTimerUI();
+    });
+
+    btnTimerMute.addEventListener('click', () => {
+      timerState.isMuted = !timerState.isMuted;
+      if (timerState.isMuted) stopTimerChime();
+      btnTimerMute.innerHTML = timerState.isMuted
+        ? '<i data-lucide="volume-x" class="w-4 h-4 text-rose-500"></i>'
+        : '<i data-lucide="volume-2" class="w-4 h-4"></i>';
+      lucide.createIcons();
+      showToast(timerState.isMuted ? '計時器提示音已靜音' : '計時器提示音已開啟');
+    });
+
+    updateTimerUI();
+
+    // =========================================================================
+    // 13. 多頁面管理、單頁復原/重做歷史與筆記紀錄管理視窗
+    // =========================================================================
+    function createBlankPage(bgIndex = 0, existingId = null, isLoaded = true) {
+      const emptyJson = JSON.stringify({ version: fabric.version, objects: [] });
+      return {
+        id: existingId || `page_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        bgIndex,
+        history: [emptyJson],
+        historyIndex: 0,
+        isLoaded
+      };
+    }
+
+    function getCurrentPage() {
+      return state.pages[state.currentPageIndex] || null;
+    }
+
+    function applyBackgroundMode(bgIndex) {
+      const safeIndex = (typeof bgIndex === 'number' && BG_MODES[bgIndex]) ? bgIndex : 0;
+      const mode = BG_MODES[safeIndex];
+      BG_MODES.forEach((m) => boardWrapper.classList.remove(m.className));
+      boardWrapper.classList.add(mode.className);
+      if (bgLabel) bgLabel.textContent = mode.label;
+    }
+
+    function updateHistoryButtons() {
+      const page = getCurrentPage();
+      if (!page) {
+        btnUndo.disabled = true;
+        btnRedo.disabled = true;
+        return;
+      }
+      btnUndo.disabled = page.historyIndex <= 0;
+      btnRedo.disabled = page.historyIndex >= page.history.length - 1;
+    }
+
+    function saveHistory() {
+      if (state.isRestoring) return;
+      const page = getCurrentPage();
+      if (!page) return;
+      const json = JSON.stringify(canvas.toJSON(SERIALIZE_PROPS));
+      if (page.history[page.historyIndex] === json) return;
+
+      page.history = page.history.slice(0, page.historyIndex + 1);
+      page.history.push(json);
+      if (page.history.length > 40) {
+        page.history.shift();
+      }
+      page.historyIndex = page.history.length - 1;
+      updateHistoryButtons();
+      scheduleAutoSave(true);
+    }
+
+    function restoreHistory(targetIndex) {
+      const page = getCurrentPage();
+      if (!page || targetIndex < 0 || targetIndex >= page.history.length) return;
+      page.historyIndex = targetIndex;
+      safeLoadCanvasJson(page.history[targetIndex], () => {
+        scheduleAutoSave(true);
+      });
+    }
+
+    btnUndo.addEventListener('click', () => {
+      const page = getCurrentPage();
+      if (page && page.historyIndex > 0) {
+        restoreHistory(page.historyIndex - 1);
+      }
+    });
+
+    btnRedo.addEventListener('click', () => {
+      const page = getCurrentPage();
+      if (page && page.historyIndex < page.history.length - 1) {
+        restoreHistory(page.historyIndex + 1);
+      }
+    });
+
+    function updatePageControls() {
+      const total = Math.max(1, state.pages.length);
+      const current = Math.min(total, state.currentPageIndex + 1);
+      pageCurrentEl.textContent = String(current);
+      pageTotalEl.textContent = String(total);
+      btnPrevPage.disabled = state.currentPageIndex <= 0;
+      btnNextPage.disabled = state.currentPageIndex >= state.pages.length - 1;
+      btnDeletePage.disabled = state.pages.length <= 1;
+    }
+
+    async function switchToPage(targetIndex, savePrevious = true) {
+      if (targetIndex < 0 || targetIndex >= state.pages.length) return;
+      if (savePrevious && state.pages[state.currentPageIndex]) {
+        const prevPage = state.pages[state.currentPageIndex];
+        const prevJson = JSON.stringify(canvas.toJSON(SERIALIZE_PROPS));
+        prevPage.history[prevPage.historyIndex] = prevJson;
+        await saveCurrentNoteNow({ recordRevision: true });
+      }
+
+      state.currentPageIndex = targetIndex;
+      const targetPage = state.pages[targetIndex];
+      updatePageControls();
+
+      if (!targetPage.isLoaded) {
+        const rec = await fetchPageRecord(targetPage.id);
+        if (rec) {
+          targetPage.bgIndex = typeof rec.bgIndex === 'number' ? rec.bgIndex : 0;
+          const loadedJson = rec.canvasJson || JSON.stringify({ version: fabric.version, objects: [] });
+          targetPage.history = [loadedJson];
+          targetPage.historyIndex = 0;
+        }
+        targetPage.isLoaded = true;
+      }
+
+      applyBackgroundMode(targetPage.bgIndex);
+      const targetJson = targetPage.history[targetPage.historyIndex] || JSON.stringify({ version: fabric.version, objects: [] });
+      lastSavedPageHash = quickHash(`${targetPage.bgIndex || 0}|${targetJson}`);
+
+      safeLoadCanvasJson(targetJson, () => {
+        subscribeToActivePage(targetPage.id);
+        saveCurrentNoteNow({ forceMetaOnly: true });
+      });
+    }
+
+    btnPrevPage.addEventListener('click', () => {
+      if (state.currentPageIndex > 0) switchToPage(state.currentPageIndex - 1);
+    });
+
+    btnNextPage.addEventListener('click', () => {
+      if (state.currentPageIndex < state.pages.length - 1) switchToPage(state.currentPageIndex + 1);
+    });
+
+    btnAddPage.addEventListener('click', async () => {
+      const currentBg = getCurrentPage()?.bgIndex || 0;
+      const newPage = createBlankPage(currentBg, null, true);
+      state.pages.push(newPage);
+      await switchToPage(state.pages.length - 1, true);
+      await saveCurrentNoteNow({ recordRevision: true });
+      showToast(`已新增第 ${state.pages.length} 頁`);
+    });
+
+    btnDeletePage.addEventListener('click', async () => {
+      if (state.pages.length <= 1) return;
+      const removedIndex = state.currentPageIndex;
+      const [removedPage] = state.pages.splice(removedIndex, 1);
+      if (removedPage) {
+        memoryPagesMap.delete(removedPage.id);
+        localDelete('note_pages', removedPage.id);
+        if (isCloudConnected && db && currentUser) {
+          deleteDoc(getPublicDoc('note_pages', removedPage.id)).catch(() => {});
+        }
+      }
+      const nextIndex = Math.min(removedIndex, state.pages.length - 1);
+      await switchToPage(nextIndex, false);
+      await saveCurrentNoteNow({ forceMetaOnly: true });
+      showToast(`已刪除第 ${removedIndex + 1} 頁`);
+    });
+
+    // ==================== 筆記紀錄管理彈窗 ====================
+    const notesModal = document.getElementById('notes-modal');
+    const inputNoteName = document.getElementById('input-note-name');
+    const notesListEl = document.getElementById('notes-list');
+    const notesCountLabel = document.getElementById('notes-count-label');
+    const revisionsListEl = document.getElementById('revisions-list');
+    const revisionsCountLabel = document.getElementById('revisions-count-label');
+    const tabNotesList = document.getElementById('tab-notes-list');
+    const tabRevisionsList = document.getElementById('tab-revisions-list');
+    const panelNotesList = document.getElementById('panel-notes-list');
+    const panelRevisionsList = document.getElementById('panel-revisions-list');
+    const noteFileInput = document.getElementById('note-file-input');
+
+    function setNotesModalTab(tabName) {
+      const showNotes = tabName === 'notes';
+      panelNotesList.classList.toggle('hidden', !showNotes);
+      panelRevisionsList.classList.toggle('hidden', showNotes);
+      tabNotesList.className = showNotes
+        ? 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 text-white transition-colors cursor-pointer'
+        : 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer';
+      tabRevisionsList.className = !showNotes
+        ? 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 text-white transition-colors cursor-pointer'
+        : 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer';
+    }
+
+    tabNotesList.addEventListener('click', () => {
+      setNotesModalTab('notes');
+      renderNotesList();
+    });
+
+    tabRevisionsList.addEventListener('click', () => {
+      setNotesModalTab('revisions');
+      renderRevisionsList();
+    });
+
+    function openNotesModal() {
+      inputNoteName.value = state.currentNoteName || getTodayDateName();
+      pendingDeleteNoteId = null;
+      renderNotesList();
+      renderRevisionsList();
+      notesModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-notes').addEventListener('click', openNotesModal);
+    document.getElementById('btn-current-note-badge').addEventListener('click', openNotesModal);
+    document.getElementById('btn-notes-close').addEventListener('click', () => notesModal.classList.add('hidden'));
+
+    async function applyRenameNote() {
+      const newName = inputNoteName.value.trim();
+      if (!newName) {
+        showToast('筆記檔名不能為空');
+        return;
+      }
+      state.currentNoteName = newName;
+      updateAutoSaveBadge('saving');
+      await saveCurrentNoteNow({ forceMetaOnly: true });
+      renderNotesList();
+      showToast(`已將筆記更名為「${newName}」`);
+    }
+
+    document.getElementById('btn-save-note-name').addEventListener('click', applyRenameNote);
+    inputNoteName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') applyRenameNote();
+    });
+
+    document.getElementById('btn-new-note').addEventListener('click', async () => {
+      await saveCurrentNoteNow({ recordRevision: true });
+      const today = getTodayDateName();
+      const sameDayCount = cachedNotes.filter((n) => (n.name || '').startsWith(today)).length;
+      const newName = sameDayCount > 0 ? `${today} (${sameDayCount + 1})` : today;
+      const newNoteId = `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const firstPage = createBlankPage(0, null, true);
+
+      state.currentNoteId = newNoteId;
+      state.currentNoteName = newName;
+      state.pages = [firstPage];
+      state.currentPageIndex = 0;
+
+      inputNoteName.value = newName;
+      updatePageControls();
+      applyBackgroundMode(0);
+      safeLoadCanvasJson(firstPage.history[0], async () => {
+        subscribeToActivePage(firstPage.id);
+        await saveCurrentNoteNow({ recordRevision: true });
+        renderNotesList();
+        notesModal.classList.add('hidden');
+        showToast(`已建立新筆記「${newName}」`);
+      });
+    });
+
+    document.getElementById('btn-manual-save').addEventListener('click', async () => {
+      updateAutoSaveBadge('saving', '建立備份中...');
+      await saveCurrentNoteNow({ recordRevision: true, forceRevision: true });
+      renderNotesList();
+      renderRevisionsList();
+      showToast('已立即存檔並建立還原版本！');
+    });
+
+    function triggerJsonDownload(filename, dataObj) {
+      const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    document.getElementById('btn-export-note-file').addEventListener('click', async () => {
+      try {
+        const curPage = getCurrentPage();
+        if (curPage && !state.isRestoring) {
+          const curJson = JSON.stringify(canvas.toJSON(SERIALIZE_PROPS));
+          curPage.history[curPage.historyIndex] = curJson;
+          memoryPagesMap.set(curPage.id, {
+            id: curPage.id,
+            noteId: state.currentNoteId,
+            bgIndex: curPage.bgIndex || 0,
+            canvasJson: curJson,
+            updatedAt: Date.now()
+          });
+        }
+
+        const exportedPages = [];
+        for (const p of state.pages) {
+          let bgIndex = p.bgIndex || 0;
+          let canvasJson = p.history?.[p.historyIndex];
+          if (!p.isLoaded || !canvasJson) {
+            const rec = await fetchPageRecord(p.id);
+            if (rec) {
+              bgIndex = typeof rec.bgIndex === 'number' ? rec.bgIndex : bgIndex;
+              canvasJson = rec.canvasJson;
+            }
+          }
+          exportedPages.push({
+            id: p.id,
+            bgIndex,
+            canvasJson: canvasJson || JSON.stringify({ version: fabric.version, objects: [] })
+          });
+        }
+
+        const safeName = (state.currentNoteName || getTodayDateName()).replace(/[\\/:*?"<>|]/g, '_');
+        triggerJsonDownload(`${safeName}.json`, {
+          format: 'blackbear-math-note-v2',
+          exportedAt: Date.now(),
+          note: {
+            id: state.currentNoteId,
+            name: state.currentNoteName || getTodayDateName(),
+            currentPageIndex: state.currentPageIndex,
+            pages: exportedPages
+          }
+        });
+        showToast(`已匯出「${safeName}.json」`);
+      } catch (err) {
+        console.error('匯出筆記失敗:', err);
+        showToast('匯出筆記時發生錯誤');
+      }
+    });
+
+    document.getElementById('btn-export-all-backup').addEventListener('click', async () => {
+      try {
+        await saveCurrentNoteNow({ recordRevision: false });
+        const backupNotes = [];
+        for (const meta of cachedNotes) {
+          const pages = [];
+          const pIds = Array.isArray(meta.pageIds) ? meta.pageIds : [];
+          for (const pid of pIds) {
+            const rec = await fetchPageRecord(pid);
+            pages.push({
+              id: pid,
+              bgIndex: rec?.bgIndex || 0,
+              canvasJson: rec?.canvasJson || JSON.stringify({ version: fabric.version, objects: [] })
+            });
+          }
+          backupNotes.push({
+            id: meta.id,
+            name: meta.name || getTodayDateName(),
+            updatedAt: meta.updatedAt || Date.now(),
+            currentPageIndex: meta.currentPageIndex || 0,
+            pages
+          });
+        }
+        const filename = `黑熊數學白板全部備份_${getTodayDateName()}.json`;
+        triggerJsonDownload(filename, {
+          format: 'blackbear-math-backup-all-v2',
+          exportedAt: Date.now(),
+          notes: backupNotes
+        });
+        showToast(`已備份全部 ${backupNotes.length} 份筆記`);
+      } catch (err) {
+        console.error('全部備份失敗:', err);
+        showToast('建立全部備份失敗');
+      }
+    });
+
+    document.getElementById('btn-import-note-file').addEventListener('click', () => noteFileInput.click());
+
+    async function importSingleNotePayload(notePayload, switchNow = true) {
+      const importedPages = Array.isArray(notePayload.pages) && notePayload.pages.length > 0
+        ? notePayload.pages
+        : [{ bgIndex: 0, canvasJson: JSON.stringify({ version: fabric.version, objects: [] }) }];
+
+      const newNoteId = `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const noteName = notePayload.name || `${getTodayDateName()} (匯入)`;
+      const pageObjs = [];
+      const pageIds = [];
+
+      for (const p of importedPages) {
+        const pid = `page_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const bgIndex = typeof p.bgIndex === 'number' ? p.bgIndex : 0;
+        const canvasJson = typeof p.canvasJson === 'string'
+          ? p.canvasJson
+          : JSON.stringify(p.canvasJson || { version: fabric.version, objects: [] });
+
+        const pageRec = {
+          id: pid,
+          noteId: newNoteId,
+          bgIndex,
+          canvasJson,
+          updatedAt: Date.now(),
+          updatedBySession: deviceSessionId
+        };
+        memoryPagesMap.set(pid, pageRec);
+        await localPut('note_pages', pageRec);
+        if (isCloudConnected && db && currentUser && canvasJson.length <= 920000) {
+          setDoc(getPublicDoc('note_pages', pid), pageRec).catch(() => {});
+        }
+        pageIds.push(pid);
+        pageObjs.push({
+          id: pid,
+          bgIndex,
+          history: [canvasJson],
+          historyIndex: 0,
+          isLoaded: true
+        });
+      }
+
+      const noteMeta = {
+        id: newNoteId,
+        name: noteName,
+        updatedAt: Date.now(),
+        currentPageIndex: Math.min(notePayload.currentPageIndex || 0, pageObjs.length - 1),
+        pageIds,
+        pageCount: pageIds.length,
+        updatedBySession: deviceSessionId
+      };
+      upsertCachedNote(noteMeta);
+      await localPut('notes', noteMeta);
+      if (isCloudConnected && db && currentUser) {
+        setDoc(getPublicDoc('notes', newNoteId), noteMeta).catch(() => {});
+      }
+
+      if (switchNow) {
+        state.currentNoteId = newNoteId;
+        state.currentNoteName = noteName;
+        state.pages = pageObjs;
+        state.currentPageIndex = noteMeta.currentPageIndex;
+        inputNoteName.value = noteName;
+        updatePageControls();
+        const activePage = state.pages[state.currentPageIndex];
+        applyBackgroundMode(activePage.bgIndex);
+        safeLoadCanvasJson(activePage.history[0], async () => {
+          subscribeToActivePage(activePage.id);
+          await saveCurrentNoteNow({ forceMetaOnly: true });
+        });
+      }
+      return noteName;
+    }
+
+    noteFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.format === 'blackbear-math-backup-all-v2' && Array.isArray(parsed.notes) && parsed.notes.length > 0) {
+            for (let i = 0; i < parsed.notes.length; i++) {
+              await importSingleNotePayload(parsed.notes[i], i === 0);
+            }
+            renderNotesList();
+            notesModal.classList.add('hidden');
+            showToast(`已載入備份檔，共匯入 ${parsed.notes.length} 份筆記！`);
+          } else if (parsed.note) {
+            const name = await importSingleNotePayload(parsed.note, true);
+            renderNotesList();
+            notesModal.classList.add('hidden');
+            showToast(`已成功載入筆記「${name}」！`);
+          } else if (Array.isArray(parsed.pages)) {
+            const name = await importSingleNotePayload(parsed, true);
+            renderNotesList();
+            notesModal.classList.add('hidden');
+            showToast(`已成功載入筆記「${name}」！`);
+          } else {
+            showToast('無法辨識的筆記檔案格式');
+          }
+        } catch (err) {
+          console.error('載入筆記失敗:', err);
+          showToast('載入筆記檔案失敗，請確認檔案格式正確');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    async function loadNoteIntoEditor(noteMeta) {
+      if (!noteMeta) return;
+      if (state.currentNoteId && state.currentNoteId !== noteMeta.id) {
+        await saveCurrentNoteNow({ recordRevision: true });
+      }
+      const pIds = Array.isArray(noteMeta.pageIds) && noteMeta.pageIds.length > 0
+        ? noteMeta.pageIds
+        : [`page_${Date.now()}`];
+
+      state.currentNoteId = noteMeta.id;
+      state.currentNoteName = noteMeta.name || getTodayDateName();
+      state.pages = pIds.map((pid) => createBlankPage(0, pid, false));
+      const targetPageIdx = Math.max(0, Math.min(noteMeta.currentPageIndex || 0, state.pages.length - 1));
+      state.currentPageIndex = targetPageIdx;
+
+      inputNoteName.value = state.currentNoteName;
+      updateAutoSaveBadge('saved');
+      await switchToPage(targetPageIdx, false);
+    }
+
+    function renderNotesList() {
+      notesCountLabel.textContent = `共 ${cachedNotes.length} 份`;
+      notesListEl.innerHTML = '';
+
+      if (cachedNotes.length === 0) {
+        notesListEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">尚無已儲存的筆記</p>';
+        return;
+      }
+
+      cachedNotes.forEach((note) => {
+        const isCurrent = note.id === state.currentNoteId;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 p-3 rounded-2xl border transition-all ${
+          isCurrent ? 'bg-blue-50/80 border-blue-300' : 'bg-white border-slate-200 hover:border-slate-300'
+        }`;
+
+        const infoBtn = document.createElement('button');
+        infoBtn.className = 'flex-1 text-left cursor-pointer min-w-0';
+        infoBtn.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm text-slate-800 truncate">${note.name || getTodayDateName()}</span>
+            ${isCurrent ? '<span class="px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-semibold shrink-0">目前開啟</span>' : ''}
+          </div>
+          <div class="text-xs text-slate-500 mt-0.5">
+            共 ${note.pageCount || (note.pageIds ? note.pageIds.length : 1)} 頁 · 更新於 ${formatDateTime(note.updatedAt || Date.now())}
+          </div>
+        `;
+        infoBtn.addEventListener('click', async () => {
+          if (!isCurrent) {
+            await loadNoteIntoEditor(note);
+            showToast(`已切換至筆記「${note.name}」`);
+          }
+          notesModal.classList.add('hidden');
+        });
+
+        const delBtn = document.createElement('button');
+        const isConfirming = pendingDeleteNoteId === note.id;
+        delBtn.className = isConfirming
+          ? 'px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-semibold cursor-pointer shrink-0'
+          : 'p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0';
+        delBtn.title = '刪除此筆記';
+        delBtn.innerHTML = isConfirming ? '確定刪除？' : '<i data-lucide="trash-2" class="w-4 h-4"></i>';
+        delBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (cachedNotes.length <= 1) {
+            showToast('至少需保留一份筆記');
+            return;
+          }
+          if (pendingDeleteNoteId !== note.id) {
+            pendingDeleteNoteId = note.id;
+            renderNotesList();
+            return;
+          }
+          pendingDeleteNoteId = null;
+          cachedNotes = cachedNotes.filter((n) => n.id !== note.id);
+          await localDelete('notes', note.id);
+          if (isCloudConnected && db && currentUser) {
+            deleteDoc(getPublicDoc('notes', note.id)).catch(() => {});
+          }
+          if (isCurrent && cachedNotes.length > 0) {
+            await loadNoteIntoEditor(cachedNotes[0]);
+          }
+          renderNotesList();
+          showToast(`已刪除筆記「${note.name}」`);
+        });
+
+        row.appendChild(infoBtn);
+        row.appendChild(delBtn);
+        notesListEl.appendChild(row);
+      });
+      lucide.createIcons();
+    }
+
+    function renderRevisionsList() {
+      const filtered = cachedRevisions.filter((r) => r.noteId === state.currentNoteId);
+      revisionsCountLabel.textContent = `共 ${filtered.length} 筆`;
+      revisionsListEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        revisionsListEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">本份筆記尚無歷史編輯紀錄</p>';
+        return;
+      }
+
+      filtered.forEach((rev) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-slate-200 hover:border-blue-300 transition-all';
+
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-800">${formatDateTime(rev.savedAt || Date.now(), true)} · 第 ${rev.pageNumber || 1} 頁</div>
+            <div class="text-xs text-slate-500 mt-0.5 truncate">${rev.summary || '編輯紀錄'}</div>
+          </div>
+        `;
+
+        const loadBtn = document.createElement('button');
+        loadBtn.className = 'px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-semibold transition-colors cursor-pointer shrink-0';
+        loadBtn.textContent = '載入編輯';
+        loadBtn.addEventListener('click', () => {
+          const page = getCurrentPage();
+          if (!page) return;
+          page.bgIndex = typeof rev.bgIndex === 'number' ? rev.bgIndex : 0;
+          applyBackgroundMode(page.bgIndex);
+          safeLoadCanvasJson(rev.canvasJson, () => {
+            saveHistory();
+            notesModal.classList.add('hidden');
+            showToast(`已載入 ${formatDateTime(rev.savedAt, true)} 的紀錄`);
+          });
+        });
+
+        row.appendChild(loadBtn);
+        revisionsListEl.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // 14. 鍵盤快捷鍵支援 (V / P / H / S / E / Ctrl+Z / Ctrl+Y / PageUp / PageDown / Delete / Esc)
     // =========================================================================
     window.addEventListener('keydown', (e) => {
-      // 若正在輸入框中則不觸發快捷鍵
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
-      // Esc 關閉開啟中的彈窗
+      if (!cropModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') {
+          cropModal.classList.add('hidden');
+          capturedFullCanvas = null;
+        } else if (e.key === 'Enter' && !btnCropConfirm.disabled) {
+          confirmCropSelection();
+        }
+        return;
+      }
+
       if (e.key === 'Escape') {
-        cropModal.classList.add('hidden');
         guideModal.classList.add('hidden');
         confirmClearModal.classList.add('hidden');
         notesModal.classList.add('hidden');
         return;
       }
 
-      // 裁切視窗開啟時，支援按 Enter 直接貼上已框選的題目
-      if (!cropModal.classList.contains('hidden')) {
-        if (e.key === 'Enter' && !btnCropConfirm.disabled) {
-          e.preventDefault();
-          confirmCropSelection();
-        }
-        return;
-      }
-
-      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
-      const key = e.key.toLowerCase();
-
-      if (isCtrlOrCmd && key === 'z') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
-        const page = getCurrentPage();
-        if (!page) return;
-        if (e.shiftKey) {
-          restoreHistory(page.historyIndex + 1);
-        } else {
-          restoreHistory(page.historyIndex - 1);
-        }
+        if (e.shiftKey) btnRedo.click();
+        else btnUndo.click();
         return;
       }
 
-      if (isCtrlOrCmd && key === 'y') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
         e.preventDefault();
-        const page = getCurrentPage();
-        if (page) restoreHistory(page.historyIndex + 1);
+        btnRedo.click();
         return;
       }
 
-      // 翻頁快捷鍵
       if (e.key === 'PageUp') {
         e.preventDefault();
-        if (state.currentPageIndex > 0) switchToPage(state.currentPageIndex - 1);
+        btnPrevPage.click();
         return;
       }
       if (e.key === 'PageDown') {
         e.preventDefault();
-        if (state.currentPageIndex < state.pages.length - 1) switchToPage(state.currentPageIndex + 1);
+        btnNextPage.click();
         return;
       }
 
-      // 單鍵工具切換
-      if (!isCtrlOrCmd && !e.altKey) {
-        if (key === 'v') {
-          setTool('select');
-        } else if (key === 'p') {
-          setTool('pen');
-        } else if (key === 'h') {
-          setTool('highlighter');
-        } else if (key === 'e') {
-          setTool('eraser');
-        } else if (e.key === 'Delete' || e.key === 'Backspace') {
-          const activeObjects = canvas.getActiveObjects();
-          if (activeObjects.length > 0 && state.tool === 'select') {
-            e.preventDefault();
-            activeObjects.forEach(obj => canvas.remove(obj));
-            canvas.discardActiveObject();
-            canvas.requestRenderAll();
-            updateSelectionSubbar();
-            saveHistory();
-          }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (state.tool === 'select' && canvas.getActiveObjects().length > 0) {
+          e.preventDefault();
+          btnDeleteObj.click();
         }
+        return;
+      }
+
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'v') setTool('select');
+        else if (k === 'p') setTool('pen');
+        else if (k === 'h') setTool('highlighter');
+        else if (k === 's') setTool('shape');
+        else if (k === 'e') setTool('eraser');
       }
     });
 
     // =========================================================================
-    // 14. 啟動預設工具
-    // =========================================================================
-    // 14. 啟動應用程式：自動載入上次最終筆記畫面
-    // =========================================================================
-    // 14. 啟動應用程式：連線雲端資料庫並自動載入上次最終筆記畫面
-    // =========================================================================
-    // 14. 啟動應用程式：優先連線雲端資料庫，離線時自動改用本機資料庫還原
+    // 15. 應用程式啟動與自動還原上次最後編輯畫面
     // =========================================================================
     async function initApp() {
       setTool('pen');
-      updateAutoSaveBadge('saving', '載入筆記中...');
-
-      let targetNote = null;
 
       try {
-        await initCloudAuth();
+        await withTimeout(initCloudAuth(), 2500);
         startCloudListeners();
-
-        // 讀取全裝置最後編輯的筆記指標
-        const globalSnap = await getDoc(getPublicDoc('app_state', 'global'));
-        if (globalSnap.exists() && globalSnap.data()?.lastNoteId) {
-          const noteSnap = await getDoc(getPublicDoc('notes', globalSnap.data().lastNoteId));
-          if (noteSnap.exists()) {
-            targetNote = noteSnap.data();
-          }
-        }
-
-        // 若指標不存在則找最新更新的一份雲端筆記
-        if (!targetNote) {
-          const allSnap = await getDocs(getPublicCollection('notes'));
-          const allNotes = allSnap.docs.map((d) => d.data());
-          if (allNotes.length > 0) {
-            allNotes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-            cachedNotes = allNotes;
-            targetNote = allNotes[0];
-          }
-        }
       } catch (err) {
-        console.warn('無法連線雲端資料庫，自動切換為本機 IndexedDB 存檔模式:', err);
         isCloudConnected = false;
         updateSyncModeUI();
-
-        // 從本機 IndexedDB 讀取所有筆記與歷史編輯紀錄
-        const [localNotes, localRevs, localGlobal] = await Promise.all([
-          localGetAll('notes'),
-          localGetAll('note_revisions'),
-          localGet('app_state', 'global')
-        ]);
-
-        cachedNotes = localNotes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-        cachedRevisions = localRevs.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-
-        if (localGlobal?.lastNoteId) {
-          targetNote = cachedNotes.find((n) => n.id === localGlobal.lastNoteId) || null;
-        }
-        if (!targetNote && cachedNotes.length > 0) {
-          targetNote = cachedNotes[0];
-        }
       }
 
-      if (targetNote) {
-        const modeHint = isCloudConnected ? '雲端' : '本機';
-        await loadNoteIntoEditor(targetNote, `已從${modeHint}載入上次筆記：${targetNote.name}`);
-      } else {
-        // 首次使用：建立今日日期檔名的筆記並立即保存
-        const now = Date.now();
-        const todayName = getTodayDateName();
-        const firstPage = createBlankPage(0);
-        const initialMeta = {
-          id: `note_${now}`,
-          name: todayName,
-          updatedAt: now,
-          currentPageIndex: 0,
-          pageIds: [firstPage.id],
-          pageCount: 1,
-          updatedBySession: deviceSessionId
-        };
-        const firstPageRecord = {
-          id: firstPage.id,
-          noteId: initialMeta.id,
-          bgIndex: 0,
-          canvasJson: firstPage.history[0],
-          updatedAt: now,
-          updatedBySession: deviceSessionId
-        };
-
-        memoryPagesMap.set(firstPage.id, firstPageRecord);
-        await localPut('note_pages', firstPageRecord);
-        upsertCachedNote(initialMeta);
-        await localPut('notes', initialMeta);
+      // 優先載入本機快取與雲端清單
+      try {
+        const localNotes = await localGetAll('notes');
+        const localRevs = await localGetAll('note_revisions');
+        if (localNotes.length > 0) {
+          cachedNotes = localNotes.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        }
+        if (localRevs.length > 0) {
+          cachedRevisions = localRevs.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+        }
 
         if (isCloudConnected && db && currentUser) {
-          try {
-            await setDoc(getPublicDoc('note_pages', firstPage.id), firstPageRecord);
-            await setDoc(getPublicDoc('notes', initialMeta.id), initialMeta);
-          } catch (saveErr) {
-            console.warn('雲端建立初始筆記失敗:', saveErr);
+          const [notesSnap, stateSnap] = await withTimeout(
+            Promise.all([
+              getDocs(getPublicCollection('notes')),
+              getDoc(getPublicDoc('app_state', 'global'))
+            ]),
+            2500
+          );
+          if (!notesSnap.empty) {
+            cachedNotes = notesSnap.docs.map((d) => d.data()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          }
+          if (stateSnap.exists()) {
+            const gState = stateSnap.data();
+            const target = cachedNotes.find((n) => n.id === gState.lastNoteId);
+            if (target) {
+              await loadNoteIntoEditor({ ...target, currentPageIndex: gState.lastPageIndex ?? target.currentPageIndex ?? 0 });
+              return;
+            }
           }
         }
-        await loadNoteIntoEditor(initialMeta, '', [firstPageRecord]);
+
+        // 本機最後開啟狀態還原
+        const localState = await localGet('app_state', 'global');
+        if (localState && localState.lastNoteId) {
+          const target = cachedNotes.find((n) => n.id === localState.lastNoteId);
+          if (target) {
+            await loadNoteIntoEditor({ ...target, currentPageIndex: localState.lastPageIndex ?? target.currentPageIndex ?? 0 });
+            return;
+          }
+        }
+
+        if (cachedNotes.length > 0) {
+          await loadNoteIntoEditor(cachedNotes[0]);
+          return;
+        }
+      } catch (err) {
+        console.warn('初始化載入筆記時改建立新筆記:', err);
       }
+
+      // 首次使用：自動建立今日日期筆記
+      const todayName = getTodayDateName();
+      const firstNoteId = `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const firstPage = createBlankPage(0, null, true);
+      state.currentNoteId = firstNoteId;
+      state.currentNoteName = todayName;
+      state.pages = [firstPage];
+      state.currentPageIndex = 0;
+      updatePageControls();
+      applyBackgroundMode(0);
+      subscribeToActivePage(firstPage.id);
+      await saveCurrentNoteNow({ recordRevision: false });
     }
 
     initApp();
