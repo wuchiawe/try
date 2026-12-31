@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>黑熊數學白板工具 — 網頁題目擷取與手寫解說</title>
+  <title>黑熊白板</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Fabric.js 白板繪圖與物件引擎 -->
@@ -259,7 +259,7 @@
                 <path d="M37 26L39.3 30.5" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
               </svg>
             </div>
-            <span class="font-bold text-slate-800 text-sm tracking-tight whitespace-nowrap">黑熊數學白板工具</span>
+            <span class="font-bold text-slate-800 text-sm tracking-tight whitespace-nowrap">黑熊白板</span>
           </div>
 
           <button id="btn-capture" title="擷取其他瀏覽器分頁或視窗的題目"
@@ -318,7 +318,7 @@
       </div>
 
       <!-- 第二層：常用繪圖工具 + 編輯清除操作（全中文標籤一目了然） -->
-      <div id="toolbar-row-2" class="px-3 py-1.5 bg-slate-50/75 flex flex-wrap items-center justify-between gap-2">
+      <div id="toolbar-row-2" class="px-3 py-1.5 bg-slate-50/75 flex flex-wrap items-center justify-start gap-2">
         <!-- 繪圖與選取工具組 -->
         <div class="flex flex-wrap items-center gap-1 bg-slate-200/65 p-1 rounded-xl">
           <span class="text-[11px] font-semibold text-slate-500 px-1.5 hidden lg:inline">工具</span>
@@ -383,6 +383,26 @@
             <span>橡皮擦</span>
           </button>
         </div>
+
+        <!-- 清除操作組（緊鄰橡皮擦：保留圖片的「去除筆跡」與整頁重置的「清空本頁」） -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="h-5 w-px bg-slate-200 hidden sm:block mr-0.5"></div>
+          <button id="btn-clear-strokes" type="button" title="去除本頁所有筆跡與圖形，保留題目圖片"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 active:scale-[0.98] border border-amber-200/90 text-amber-800 text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 16c2.5-4.5 5-6 7.5-1.5S15.5 17 20 10"/>
+              <line x1="4" y1="4" x2="20" y2="20"/>
+            </svg>
+            <span>去除筆跡</span>
+          </button>
+          <button id="btn-clear-all" type="button" title="清空目前這一頁的所有圖片與筆跡"
+            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 active:scale-[0.98] border border-rose-200/90 text-rose-600 hover:border-rose-300 text-xs sm:text-sm font-medium transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>清空本頁</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- ==================== 量測工具次工具列（選擇量測工具時顯示） ==================== -->
     <div id="measure-subbar" class="hidden pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl px-3.5 py-1.5 flex items-center gap-2 flex-wrap justify-center max-w-[96vw]">
@@ -904,7 +924,7 @@
         <i data-lucide="alert-triangle" class="w-6 h-6"></i>
       </div>
       <h3 class="font-bold text-slate-800 text-lg mb-1.5">確定要清空目前這一頁嗎？</h3>
-      <p class="text-sm text-slate-500 mb-5">這會移除本頁上所有的題目圖片與手寫筆跡，不影響其他頁面。（若只想重寫，可按「只清筆跡」）</p>
+      <p class="text-sm text-slate-500 mb-5">這會移除本頁上所有的題目圖片與手寫筆跡，不影響其他頁面。（若只想重寫，可按「去除筆跡」）</p>
       <div class="flex items-center justify-center gap-2.5">
         <button id="btn-confirm-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition-colors cursor-pointer">
           取消
